@@ -43,12 +43,13 @@ export class Menu {
     this.modesScreen = this.root.querySelector('.modes-screen');
     this.pick = new PickScreen(this.root, {
       portraits, models, setup, profile,
-      onChange: () => onPreview(setup),
+      onChange: () => { onPreview(setup); this.fit(); },
       onBack: () => this.showModes(),
       onPlay: () => this.play(),
       sound,
     });
     profile.onChange(() => this.refreshLobby());
+    addEventListener('resize', () => this.fit());
 
     this.modesScreen.addEventListener('click', (e) => {
       const b = e.target.closest('button');
@@ -59,6 +60,7 @@ export class Menu {
       this.modesScreen.classList.add('hidden');
       this.root.classList.add('picking');
       this.pick.show(this.mode);
+      this.fit();
     });
   }
 
@@ -85,6 +87,19 @@ export class Menu {
     this.pick.hide();
     this.root.classList.remove('picking');
     this.modesScreen.classList.remove('hidden');
+    this.fit();
+  }
+
+  // Shrink the whole menu when the open screen is taller or wider than the window
+  // (phones held sideways, or the game shown under a browser or app bar).
+  fit() {
+    const scr = [...this.root.querySelectorAll('.screen')].find((s) => !s.classList.contains('hidden'));
+    if (!scr) return;
+    this.root.style.zoom = 1;
+    const r = scr.getBoundingClientRect();
+    if (!r.height) return;
+    const z = Math.min(1, (innerHeight - 12) / r.height, (innerWidth - 12) / r.width);
+    this.root.style.zoom = z.toFixed(3);
   }
 
   async play() {
