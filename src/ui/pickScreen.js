@@ -1,11 +1,16 @@
 import { CONFIG } from '../config/config.js';
 import { HeroView } from './heroView.js';
 import { SKINS } from '../entities/skins.js';
+import { COSTUMES } from '../entities/costumes.js';
 
 const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
 const BLOBS = CONFIG.blobs;
 const COLS = 3;
-const SKIN_KEY = { p1: 'skin1', p2: 'skin2' };
+// What a character can wear, each browsed with its own ‹ › row. Setup keys per slot.
+const WEAR = {
+  skin: { items: SKINS, p1: 'skin1', p2: 'skin2' },
+  costume: { items: COSTUMES, p1: 'costume1', p2: 'costume2' },
+};
 const STAT_NAMES = [['speed', 'SPEED'], ['jump', 'JUMP'], ['power', 'POWER']];
 // Grid moves per key, for P1 and P2 (both used by P1 against a bot).
 const KEYS = {
@@ -27,8 +32,8 @@ function pips(base, bonus) {
 // a 3×2 grid of cards between them, arenas and options below.
 // Mouse/touch: a card goes to the highlighted player (in 2P it then passes to the other).
 export class PickScreen {
-  // setup: { p1, p2, arena, powerups, skin1, skin2 } changed in place. onChange(): picks changed.
-  // profile: coins and bought skins (Profile).
+  // setup: see core/setup.js, changed in place. onChange(): picks changed.
+  // profile: coins and bought skins / costumes (Profile).
   constructor(parent, { portraits, models, setup, profile, onChange, onBack, onPlay, sound }) {
     Object.assign(this, { portraits, models, setup, profile, onChange, onPlay, sound });
     profile.onChange(() => this.visible && this.refresh());
@@ -37,7 +42,8 @@ export class PickScreen {
     const hero = (slot) => `
       <div class="hero" data-slot="${slot}">
         <div class="hero-tag"></div><canvas></canvas><div class="hero-q">?</div>
-        <div class="skin-row"><button class="skin-step" data-step="-1">‹</button><button class="skin-label"></button><button class="skin-step" data-step="1">›</button></div>
+        <div class="wear">${Object.keys(WEAR).map((kind) => `
+          <div class="skin-row" data-kind="${kind}"><button class="skin-step" data-step="-1">‹</button><button class="skin-label"></button><button class="skin-step" data-step="1">›</button></div>`).join('')}</div>
         <div class="hero-name"></div><div class="hero-title"></div><div class="stats"></div><div class="hero-super"></div><button class="upgrade"></button>
       </div>`;
     this.el.innerHTML = `
@@ -63,8 +69,9 @@ export class PickScreen {
       if (!b) return;
       b.blur?.();
       const slot = b.closest('.hero')?.dataset.slot;
-      if (b.dataset.step) this.stepSkin(slot, +b.dataset.step);
-      else if (b.classList.contains('skin-label')) this.buySkin(slot, b);
+      const kind = b.closest('.skin-row')?.dataset.kind;
+      if (b.dataset.step) this.stepWear(kind, slot, +b.dataset.step);
+      else if (b.classList.contains('skin-label')) this.buyWear(kind, slot, b);
       else if (b.classList.contains('upgrade')) this.upgrade(b);
       else if (b.dataset.blob) this.pick(this.active, b.dataset.blob, true);
       else if (b.dataset.arena) { setup.arena = b.dataset.arena; this.refresh(); }
@@ -122,16 +129,16 @@ export class PickScreen {
     this.refresh();
   }
 
-  // Browse skins (locked ones preview too; they are bought from the label).
-  stepSkin(slot, step) {
-    const key = SKIN_KEY[slot];
-    const i = SKINS.findIndex((k) => k.id === this.setup[key]);
-    this.setup[key] = SKINS[(Math.max(0, i) + step + SKINS.length) % SKINS.length].id;
+  // Browse skins or costumes (locked ones preview too; they are bought from the label).
+  stepWear(kind, slot, step) {
+    const { items, [slot]: key } = WEAR[kind];
+    const i = items.findIndex((k) => k.id === this.setup[key]);
+    this.setup[key] = items[(Math.max(0, i) + step + items.length) % items.length].id;
     this.refresh();
   }
 
-  buySkin(slot, label) {
-    const id = this.setup[SKIN_KEY[slot]];
+  buyWear(kind, slot, label) {
+    const id = this.setup[WEAR[kind][slot]];
     if (this.profile.owns(id)) return;
     if (this.profile.buy(id)) { this.onChange(); return; }
     label.classList.remove('nope');
@@ -145,6 +152,18 @@ export class PickScreen {
     btn.classList.remove('nope');
     void btn.offsetWidth;
     btn.classList.add('nope');
+  }
+
+  // One ‹ name › row: the item's name, or its price while locked. Returns the item's id.
+  refreshWear(h, kind, slot) {
+    const { items, [slot]: key } = WEAR[kind];
+    const item = items.find((k) => k.id === this.setup[key]) ?? items[0];
+    const owned = this.profile.owns(item.id);
+    const label = h.querySelector(`[data-kind="${kind}"] .skin-label`);
+    label.innerHTML = owned ? item.name : `🔒 ${item.name} <b>${item.price} 🪙</b>`;
+    label.classList.toggle('locked', !owned);
+    label.classList.toggle('afford', !owned && this.profile.coins >= item.price);
+    return item.id;
   }
 
   refresh() {
@@ -179,13 +198,8 @@ export class PickScreen {
       up.classList.toggle('afford', cost !== null && this.profile.coins >= cost);
       up.classList.toggle('max', cost === null);
       h.querySelector('.hero-super').textContent = `★ ${CONFIG.supers[b.super].name}`;
-      const skin = SKINS.find((k) => k.id === s[SKIN_KEY[slot]]) ?? SKINS[0];
-      const owned = this.profile.owns(skin.id);
-      const label = h.querySelector('.skin-label');
-      label.innerHTML = owned ? skin.name : `🔒 ${skin.name} <b>${skin.price} 🪙</b>`;
-      label.classList.toggle('locked', !owned);
-      label.classList.toggle('afford', !owned && this.profile.coins >= skin.price);
-      this.views[slot].show(this.models[b.id], skin.id);
+      const [skin, costume] = Object.keys(WEAR).map((kind) => this.refreshWear(h, kind, slot));
+      this.views[slot].show(this.models[b.id], skin, costume);
     }
     this.el.querySelectorAll('.card').forEach((c) => {
       c.classList.toggle('p1', s.p1 === c.dataset.blob);

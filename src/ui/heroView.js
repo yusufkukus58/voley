@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { applySkin } from '../entities/skins.js';
+import { wearCostume } from '../entities/costumes.js';
 
 // Live 3D showcase of the picked character on the pick screen: the blob sways,
 // bounces, and pops in when the pick changes. Own small renderer on `canvas`;
@@ -31,10 +32,11 @@ export class HeroView {
     this.running = false;
   }
 
-  show(model, skin = 'none') {
-    if (model === this.model && skin === this.skin) return;
+  show(model, skin = 'none', costume = 'none') {
+    if (model === this.model && skin === this.skin && costume === this.costume) return;
     this.model = model;
     this.skin = skin;
+    this.costume = costume;
     this.holder.clear();
     if (!model) return;
     const m = model.clone();
@@ -42,6 +44,7 @@ export class HeroView {
     m.scale.setScalar(1 / (box.max.y - box.min.y));
     m.position.y = -box.min.y * m.scale.y;
     this.skinUpdate = applySkin(m, skin);
+    wearCostume(m, costume);
     this.holder.add(m);
     this.pop = 0;
   }

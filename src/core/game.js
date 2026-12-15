@@ -79,15 +79,17 @@ export class Game {
   // Show the picked characters and arena (also live while browsing the menu).
   applySetup(s) {
     this.blobs = [blobById(s.p1), blobById(s.p2)];
-    // Skins: only owned ones; a bot rival plays in the classic look.
-    const skins = [s.skin1, this.mode === '2p' ? s.skin2 : 'none'].map((k) => (this.profile.owns(k) ? k : 'none'));
+    // Skins and costumes: only owned ones; a bot rival plays in the classic look.
+    const worn = (a, b) => [a, this.mode === '2p' ? b : 'none'].map((k) => (this.profile.owns(k) ? k : 'none'));
+    const skins = worn(s.skin1, s.skin2);
+    const costumes = worn(s.costume1, s.costume2);
     // Upgrades count against bots only; a bot gets a share of your level.
     const U = CONFIG.upgrades;
     const vsBot = this.mode !== '2p' && this.mode !== 'demo';
     const mine = vsBot ? (this.profile.blobLevel(s.p1) - 1) * U.statBonus : 0;
     const bonus = [mine, mine * (U.rivalShare[this.mode] ?? 0)];
     this.blobs.forEach((b, i) => {
-      this.views[i].setModel(this.models[b.model], b.color, skins[i]);
+      this.views[i].setModel(this.models[b.model], b.color, skins[i], costumes[i]);
       this.players[i].setStats(b.stats, bonus[i]);
     });
     this.hud.setPlayers(this.blobs, this.mode === '2p');

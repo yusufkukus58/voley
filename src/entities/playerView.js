@@ -4,6 +4,7 @@ import { clamp } from '../core/physics.js';
 import { SmashArm } from './smashArm.js';
 import { StatusView } from './statusView.js';
 import { applySkin } from './skins.js';
+import { wearCostume } from './costumes.js';
 
 const P = CONFIG.player;
 const A = CONFIG.anim;
@@ -37,16 +38,18 @@ export class PlayerView {
 
   // Swap the character (model may be null → colored capsule). Uses a clone,
   // so the same loaded model can be shown again later.
-  // skin: id from SKINS ('none' = original look).
-  setModel(model, color, skin = 'none') {
-    if (model === this.model && skin === this.skin) return;
+  // skin: id from SKINS ('none' = original look). costume: id from COSTUMES.
+  setModel(model, color, skin = 'none', costume = 'none') {
+    if (model === this.model && skin === this.skin && costume === this.costume) return;
     this.model = model;
     this.skin = skin;
+    this.costume = costume;
     this.color = color;
     this.arm.setColor(color, model);
     this.turn.clear();
     const m = model ? fitModel(model.clone()) : capsule(color);
     this.skinUpdate = applySkin(m, skin);
+    if (model) wearCostume(m, costume);
     this.turn.add(m);
   }
 

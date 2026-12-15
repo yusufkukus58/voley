@@ -1,10 +1,12 @@
 import { CONFIG } from '../config/config.js';
 import { SKINS } from '../entities/skins.js';
+import { COSTUMES } from '../entities/costumes.js';
 
-// Everything the player keeps between visits (localStorage): coins, bought skins,
+// Everything the player keeps between visits (localStorage): coins, bought skins and costumes,
 // level + XP, character upgrade levels, achievement counters and the daily gift.
 const KEY = 'blobVolleyProfile';
 const C = CONFIG.coins;
+const SHOP = [...SKINS, ...COSTUMES];
 const X = CONFIG.xp;
 const U = CONFIG.upgrades;
 const DAY = 24 * 60 * 60 * 1000;
@@ -40,18 +42,18 @@ export class Profile {
     this.save();
   }
 
-  // ---- Skins ----
-  owns(skinId) {
-    return this.owned.has(skinId);
+  // ---- Shop: skins and costumes ----
+  owns(itemId) {
+    return this.owned.has(itemId);
   }
 
   // Returns true if bought (or already owned).
-  buy(skinId) {
-    const skin = SKINS.find((s) => s.id === skinId);
-    if (!skin || this.owns(skinId)) return !!skin;
-    if (this.coins < skin.price) return false;
-    this.coins -= skin.price;
-    this.owned.add(skinId);
+  buy(itemId) {
+    const item = SHOP.find((s) => s.id === itemId);
+    if (!item || this.owns(itemId)) return !!item;
+    if (this.coins < item.price) return false;
+    this.coins -= item.price;
+    this.owned.add(itemId);
     this.save();
     return true;
   }
