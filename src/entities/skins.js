@@ -10,7 +10,7 @@ export const SKINS = [
   { id: 'scarf', name: 'SCARF', price: 150, model: 'costume_scarf' },
   { id: 'tux', name: 'TUXEDO', price: 200, model: 'costume_tux' },
   { id: 'hero', name: 'SUPERHERO', price: 250, model: 'costume_hero' },
-  { id: 'tutu', name: 'BALLERINA', price: 300 }, // no GLB yet: built from shapes
+  { id: 'tutu', name: 'BALLERINA', price: 300, model: 'costume_tutu' },
   { id: 'angel', name: 'ANGEL', price: 400, model: 'costume_angel' },
   { id: 'dragon', name: 'DRAGON', price: 550, model: 'costume_dragon' },
   { id: 'jetpack', name: 'JETPACK', price: 700, model: 'costume_jetpack' },
@@ -29,7 +29,7 @@ const FIT = {
   scarf: { y1: -0.06, y2: 0.54, band: 0.85, w: 1.14, d: 1.16 },
   tux: { y1: 0.04, y2: 0.6, band: 0.35, w: 1.07, d: 1.1 },
   hero: { y1: 0.02, y2: 0.56, w: 1.15, z: 'back', inset: -0.2, anim: 'sway' },
-  tutu: { y1: 0.1, y2: 0.3, band: 0.85, w: 1.06, d: 1.06 },
+  tutu: { y1: 0.1, y2: 0.33, band: 0.7, w: 1.15, d: 1.15 },
   jetpack: { y1: 0.1, y2: 0.66, w: 0.62, d: 1.15, z: 'front', rotY: Math.PI, anim: 'flames' },
   dragon: { y1: 0.04, y2: 0.86, w: 1.45, z: 'back', inset: -0.17, anim: 'flap' },
   angel: { y1: 0.22, y2: 0.98, w: 1.5, z: 'back', inset: 0.02, anim: 'flap' },
