@@ -1,18 +1,45 @@
 import * as THREE from 'three';
 
 // Costumes bought with coins: real 3D pieces (scarf, tuxedo, cape, tutu, wings,
-// jetpack...) built from simple shapes and fitted to each blob's body. The blob
-// keeps its own colors and accessory; the costume is added on top.
+// jetpack...) fitted to each blob's measured body. A costume with a `model`
+// uses that GLB (public/models/<model>.glb); without one, or while it is
+// missing, a version built from simple shapes is used. The blob keeps its own
+// colors and accessory; the costume is added on top.
 export const SKINS = [
   { id: 'none', name: 'CLASSIC', price: 0 },
-  { id: 'scarf', name: 'SCARF', price: 150 },
-  { id: 'tux', name: 'TUXEDO', price: 200 },
-  { id: 'hero', name: 'SUPERHERO', price: 250 },
-  { id: 'tutu', name: 'BALLERINA', price: 300 },
-  { id: 'angel', name: 'ANGEL', price: 400 },
-  { id: 'dragon', name: 'DRAGON', price: 550 },
-  { id: 'jetpack', name: 'JETPACK', price: 700 },
+  { id: 'scarf', name: 'SCARF', price: 150, model: 'costume_scarf' },
+  { id: 'tux', name: 'TUXEDO', price: 200, model: 'costume_tux' },
+  { id: 'hero', name: 'SUPERHERO', price: 250, model: 'costume_hero' },
+  { id: 'tutu', name: 'BALLERINA', price: 300 }, // no GLB yet: built from shapes
+  { id: 'angel', name: 'ANGEL', price: 400, model: 'costume_angel' },
+  { id: 'dragon', name: 'DRAGON', price: 550, model: 'costume_dragon' },
+  { id: 'jetpack', name: 'JETPACK', price: 700, model: 'costume_jetpack' },
 ];
+
+// How each costume GLB sits on the body (costume space: feet y=0, head top y=1).
+//   y1..y2: heights it covers. rotY: turn the model first.
+//   Worn around the body (band): the model's cross-section at that height
+//   (0 = its bottom, 1 = its top) is matched to the body's, × w wide, × d deep.
+//   Otherwise w: width × body width, d: depth × body depth (default: keeps the
+//   model's proportions), z: 'center' on the body, 'back' (its front touches
+//   the back, minus inset) or 'front' (its front at the chest).
+//   at: body height those are measured at (default: the middle of y1..y2).
+//   anim: 'sway' (cape), 'flap' (wings), 'flames' (jetpack).
+const FIT = {
+  scarf: { y1: -0.06, y2: 0.54, band: 0.85, w: 1.14, d: 1.16 },
+  tux: { y1: 0.04, y2: 0.6, band: 0.35, w: 1.07, d: 1.1 },
+  hero: { y1: 0.02, y2: 0.56, w: 1.15, z: 'back', inset: -0.2, anim: 'sway' },
+  tutu: { y1: 0.1, y2: 0.3, band: 0.85, w: 1.06, d: 1.06 },
+  jetpack: { y1: 0.1, y2: 0.66, w: 0.62, d: 1.15, z: 'front', rotY: Math.PI, anim: 'flames' },
+  dragon: { y1: 0.04, y2: 0.86, w: 1.45, z: 'back', inset: -0.17, anim: 'flap' },
+  angel: { y1: 0.22, y2: 0.98, w: 1.5, z: 'back', inset: 0.02, anim: 'flap' },
+};
+
+// Loaded costume models by costume id (setCostumeModels, called at boot).
+const loaded = {};
+export function setCostumeModels(models) {
+  for (const s of SKINS) if (s.model && models[s.model]) loaded[s.id] = models[s.model];
+}
 
 // Old paint skins → the costume that replaced them (keeps what players bought).
 export const LEGACY_SKINS = { gold: 'scarf', chrome: 'tux', ice: 'hero', lava: 'tutu', rainbow: 'angel', galaxy: 'jetpack' };
@@ -21,7 +48,7 @@ export const LEGACY_SKINS = { gold: 'scarf', chrome: 'tux', ice: 'hero', lava: '
 // update(dt) for animated costumes (cape, wings, flames...), else null.
 export function applySkin(model, id) {
   model.getObjectByName('costume')?.removeFromParent();
-  const make = COSTUMES[id];
+  const make = loaded[id] ? (c, prof) => fitModel(c, prof, loaded[id], FIT[id] ?? {}) : COSTUMES[id];
   if (!make) return null;
   const prof = profile(model);
   // Costume space: feet at y=0, top of the head at y=1, face toward +z.
@@ -93,6 +120,137 @@ function profile(model) {
   const r = (y) => Math.max(fr(y), -bk(y));
   const wide = Math.min(1.25, Math.max(1, side[Math.floor(BANDS * 0.2)] / r(0.2)));
   return { h, cx, cz, y0: box.min.y, front: fr, back: bk, r, wide };
+}
+
+// ---------------------------------------------------------------------------
+// Put a costume GLB on the body as FIT describes. Returns its animation, if any.
+function fitModel(c, prof, scene, f) {
+  const inner = scene.clone();
+  inner.rotation.y = f.rotY ?? 0;
+  const holder = new THREE.Group();
+  holder.add(inner);
+  holder.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(holder);
+  const size = box.getSize(new THREE.Vector3());
+  // Origin at the top center of the model, so swaying pivots at the shoulders.
+  inner.position.set(-(box.min.x + box.max.x) / 2, -box.max.y, -(box.min.z + box.max.z) / 2);
+
+  const y1 = f.y1 ?? 0.1, y2 = f.y2 ?? 0.6, ym = f.at ?? (y1 + y2) / 2;
+  const bodyW = 2 * prof.r(ym) * prof.wide, bodyD = prof.front(ym) - prof.back(ym);
+  const sy = (y2 - y1) / size.y;
+  let sx, sz, z, half;
+  if (f.band !== undefined) {
+    // Match the model's cross-section at `band` to the body at that height.
+    const s = section(holder, box, size, f.band);
+    const yb = y1 + (y2 - y1) * f.band;
+    sx = (prof.r(yb) * prof.wide * f.w) / s.hw;
+    sz = ((prof.front(yb) - prof.back(yb)) * f.d) / (s.fz - s.bz);
+    half = (size.z * sz) / 2;
+    z = (prof.front(yb) + prof.back(yb)) / 2 - ((s.fz + s.bz) / 2) * sz;
+  } else {
+    sx = (bodyW * (f.w ?? 1.1)) / size.x;
+    sz = f.d ? (bodyD * f.d) / size.z : (sx + sy) / 2;
+    half = (size.z * sz) / 2;
+    z = f.z === 'front' ? prof.front(ym) + 0.02 - half
+      : f.z === 'back' ? prof.back(ym) - (f.inset ?? 0) - half
+        : (prof.front(ym) + prof.back(ym)) / 2;
+  }
+  const g = new THREE.Group();
+  g.add(inner);
+  g.scale.set(sx, sy, sz);
+  g.position.set(0, y2, z);
+  c.add(g);
+
+  if (f.anim === 'sway') {
+    return (t) => {
+      g.rotation.x = -0.06 - Math.sin(t * 2.2) * 0.06;
+      g.rotation.z = Math.sin(t * 1.7) * 0.025;
+    };
+  }
+  if (f.anim === 'flap') {
+    const wings = splitWings(inner);
+    return (t) => {
+      const a = 0.18 + Math.sin(t * 3.5) * 0.16;
+      wings.forEach(([p, s]) => { p.rotation.y = s * a; });
+    };
+  }
+  if (f.anim === 'flames') {
+    // Flames under the two nozzles at the bottom of the pack.
+    const flames = [-1, 1].map((s) => {
+      const fire = new THREE.Group();
+      fire.position.set(s * bodyW * (f.w ?? 1) * 0.3, y1 + 0.01, z - half * 0.55);
+      const outer = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.24, 12), new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.85 }));
+      const core = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.14, 12), new THREE.MeshBasicMaterial({ color: 0xfff1a0 }));
+      outer.rotation.x = core.rotation.x = Math.PI;
+      outer.position.y = -0.12;
+      core.position.y = -0.07;
+      fire.add(outer, core);
+      c.add(fire);
+      return fire;
+    });
+    return (t) => flames.forEach((fl, i) => {
+      fl.scale.set(1, 0.8 + 0.35 * Math.abs(Math.sin(t * 23 + i * 2.1)) + 0.15 * Math.sin(t * 41 + i), 1);
+    });
+  }
+  return null;
+}
+
+// The model's cross-section at height `band` (0 = bottom, 1 = top), measured
+// from its center: half width at the sides (hw), front (fz) and back (bz) z on
+// the center line.
+function section(holder, box, size, band) {
+  const y = box.min.y + size.y * band, tol = size.y * 0.06;
+  const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
+  let hw = 0, fz = -Infinity, bz = Infinity;
+  const v = new THREE.Vector3();
+  holder.traverse((m) => {
+    if (!m.isMesh) return;
+    const pos = m.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+      if (Math.abs(v.y - y) > tol) continue;
+      const dx = v.x - cx, dz = v.z - cz;
+      if (Math.abs(dz) < size.z * 0.12) hw = Math.max(hw, Math.abs(dx));
+      if (Math.abs(dx) < size.x * 0.08) { fz = Math.max(fz, dz); bz = Math.min(bz, dz); }
+    }
+  });
+  if (!hw) hw = size.x / 2;
+  if (!(fz > bz)) { fz = size.z / 2; bz = -size.z / 2; }
+  return { hw, fz, bz };
+}
+
+// Cut a pair-of-wings mesh into a left and a right half, each on its own pivot
+// at the middle. Returns [[pivot, side]] (side +1 = right).
+function splitWings(root) {
+  const meshes = [];
+  root.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  const out = [];
+  for (const m of meshes) {
+    const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+    const pos = geo.attributes.position;
+    for (const side of [-1, 1]) {
+      const keep = [];
+      for (let i = 0; i < pos.count; i += 3) {
+        const cx = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3;
+        if (Math.sign(cx || 1) === side) keep.push(i);
+      }
+      const part = new THREE.BufferGeometry();
+      for (const [name, attr] of Object.entries(geo.attributes)) {
+        const n = attr.itemSize, arr = new attr.array.constructor(keep.length * 3 * n);
+        keep.forEach((v, k) => { for (let j = 0; j < 3 * n; j++) arr[k * 3 * n + j] = attr.array[v * n + j]; });
+        part.setAttribute(name, new THREE.BufferAttribute(arr, n, attr.normalized));
+      }
+      const pivot = new THREE.Group();
+      pivot.position.copy(m.position);
+      pivot.quaternion.copy(m.quaternion);
+      pivot.scale.copy(m.scale);
+      pivot.add(new THREE.Mesh(part, m.material));
+      m.parent.add(pivot);
+      out.push([pivot, side]);
+    }
+    m.removeFromParent();
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------
