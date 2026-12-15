@@ -19,3 +19,17 @@ Build for the web: `npm run build` (output in `dist/`).
 
 Player 1: A / D move, W jump, Space smash, S super.
 Player 2: arrows move / jump, Enter smash, Down super.
+
+## Android (APK)
+
+The Android app wraps the web build with Capacitor (`android/`). Needs JDK 21
+and the Android SDK (platform 35); point `android/local.properties` at it
+(`sdk.dir=/path/to/android-sdk`).
+
+```
+npm run build
+npx cap sync android
+cd android && ./gradlew assembleDebug
+```
+
+The APK is `android/app/build/outputs/apk/debug/app-debug.apk`.

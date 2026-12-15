@@ -9,9 +9,12 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
     "three": "^0.172.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^7.6.11",
     "vite": "^6.0.5"
   }
 }
