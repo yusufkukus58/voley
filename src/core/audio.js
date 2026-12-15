@@ -3,7 +3,11 @@
 export class Sfx {
   constructor() {
     this.ctx = null;
-    this.muted = localStorage.getItem('blobVolleyMuted') === '1';
+    try {
+      this.muted = localStorage.getItem('blobVolleyMuted') === '1';
+    } catch {
+      this.muted = false;
+    }
     const unlock = () => {
       this.ctx ??= new AudioContext();
       if (this.ctx.state !== 'running') this.ctx.resume();
@@ -14,7 +18,7 @@ export class Sfx {
 
   toggleMute() {
     this.muted = !this.muted;
-    localStorage.setItem('blobVolleyMuted', this.muted ? '1' : '0');
+    try { localStorage.setItem('blobVolleyMuted', this.muted ? '1' : '0'); } catch {}
     return this.muted;
   }
 
@@ -26,6 +30,9 @@ export class Sfx {
       bonk: () => { this.tone(260, 150, 0.12, 'sine', 0.35); this.noise(0.04, 0.12, 'bandpass', 1500); },
       smash: () => { this.tone(140, 45, 0.3, 'sine', 0.6); this.noise(0.22, 0.4, 'bandpass', 1100); },
       whiff: () => this.noise(0.14, 0.08, 'highpass', 2500),
+      dig: () => { this.tone(200, 360, 0.11, 'sine', 0.38); this.noise(0.05, 0.14, 'bandpass', 1200); },
+      dive: () => this.noise(0.16, 0.18, 'lowpass', 900),
+      digWhiff: () => this.noise(0.1, 0.06, 'highpass', 2000),
       sand: () => this.noise(0.18, 0.25, 'lowpass', 450),
       point: () => [523, 659, 784].forEach((f, i) => this.tone(f, f, 0.12, 'triangle', 0.18, i * 0.08)),
       win: () => [523, 659, 784, 1047].forEach((f, i) => this.tone(f, f, 0.22, 'triangle', 0.2, i * 0.12)),

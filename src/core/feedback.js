@@ -1,5 +1,5 @@
 import { CONFIG } from '../config/config.js';
-import { TYPES, GOOD_COLOR, BAD_COLOR } from '../entities/powerups.js';
+import { TYPES, GOOD_COLOR, BAD_COLOR, NEUTRAL_COLOR } from '../entities/powerups.js';
 import { track } from './progress.js';
 
 const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
@@ -13,6 +13,11 @@ export function playerEvents(g) {
       g.sound(e);
       if (e === 'jump') g.fx.dust(p.x, 0.6);
       if (e === 'land') g.fx.dust(p.x, 1);
+      if (e === 'dive') g.fx.dust(p.x, 1.1);
+      if (e === 'dig') {
+        g.fx.dust(p.x, 0.7);
+        g.fx.ring(g.ball.x, g.ball.y);
+      }
       if (e === 'smash') {
         if (i === 0) track(g, 'smashes');
         g.fx.sparks(g.ball.x, g.ball.y);
@@ -34,30 +39,44 @@ export function point(g, scorer) {
 }
 
 // A power-up bubble was popped: burst where it was, a sound, and a label
-// floating over the player it affects.
+// floating over the affected player (or over the bubble for neutral ball mods).
 export function powerUp(g, got) {
   const T = TYPES[got.kind];
+  const color = got.role === 'good' ? GOOD_COLOR : got.role === 'bad' ? BAD_COLOR : NEUTRAL_COLOR;
   g.fx.ring(got.x, got.y);
   g.fx.sparks(got.x, got.y);
-  g.fx.confetti(got.x, T.good ? GOOD_COLOR : BAD_COLOR);
-  g.sound(got.kind === 'freeze' ? 'freeze' : T.good ? 'powerup' : 'curse');
-  // Beam from the bubble to whoever it affects, and say who popped it.
+  g.fx.confetti(got.x, color);
+  g.sound(got.kind === 'freeze' ? 'freeze' : got.role === 'bad' ? 'curse' : 'powerup');
+
+  if (got.role === 'neutral') {
+    const at = g.view.toScreen(got.x, got.y + 0.5);
+    g.hud.toast(`${T.icon} ${T.label}`, hex(NEUTRAL_COLOR), at.x, at.y);
+    return;
+  }
+
   const t = got.target;
-  g.fx.beam(got.x, got.y, t.x, t.y + t.height * 0.6, T.good ? GOOD_COLOR : BAD_COLOR);
+  g.fx.beam(got.x, got.y, t.x, t.y + t.height * 0.6, color);
   const by = g.blobs[g.players.indexOf(got.collector)].name;
   const at = g.view.toScreen(t.x, t.height + 1.2);
-  g.hud.toast(`${T.icon} ${T.label}`, hex(T.good ? GOOD_COLOR : BAD_COLOR), at.x, at.y);
-  if (!T.good) {
+  g.hud.toast(`${T.icon} ${T.label}`, hex(color), at.x, at.y);
+  if (got.role === 'bad') {
     const from = g.view.toScreen(got.x, got.y + 0.9);
-    g.hud.toast(`${by} ATTACKS!`, hex(BAD_COLOR), from.x, from.y);
+    g.hud.toast(`${by} CURSED!`, hex(BAD_COLOR), from.x, from.y);
   }
 }
 
 // Every frame: countdown rings for active effects in the HUD.
 export function hudEffects(g) {
-  g.hud.setEffects(g.players.map((p) => Object.values(p.effects).map((e) => ({
-    kind: e.kind, icon: TYPES[e.kind].icon, frac: Math.max(0, e.t / e.total), good: TYPES[e.kind].good,
-  }))));
+  const mapEffect = (e, cls) => ({
+    kind: e.kind,
+    icon: TYPES[e.kind].icon,
+    frac: Math.max(0, e.t / e.total),
+    cls: cls ?? (TYPES[e.kind].good ? 'good' : 'bad'),
+  });
+  g.hud.setEffects(
+    g.players.map((p) => Object.values(p.effects).map((e) => mapEffect(e))),
+    Object.values(g.ball.effects).map((e) => mapEffect(e, 'neutral')),
+  );
 }
 
 // Every frame: ball trail, burning hands for FIRE, dust for FAST.

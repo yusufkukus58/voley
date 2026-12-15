@@ -29,7 +29,9 @@ export class Profile {
 
   save() {
     const { coins, level, xp, blobLevels, counts, claimed, daily } = this;
-    localStorage.setItem(KEY, JSON.stringify({ coins, owned: [...this.owned], level, xp, blobLevels, counts, claimed, daily }));
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ coins, owned: [...this.owned], level, xp, blobLevels, counts, claimed, daily }));
+    } catch { /* storage blocked or full */ }
     this.listeners.forEach((f) => f());
   }
 

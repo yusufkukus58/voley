@@ -23,6 +23,7 @@ export function createTouchControls(input) {
   zone.addEventListener('pointerdown', (e) => {
     if (id !== null) return;
     e.preventDefault();
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
     id = e.pointerId;
     x0 = e.clientX;
     base.classList.add('on');
@@ -50,18 +51,36 @@ export function createTouchControls(input) {
   zone.addEventListener('pointerup', end);
   zone.addEventListener('pointercancel', end);
 
-  // Action button, plus a SUPER button that appears when the bar is full.
+  // Action button, compact DIG button, plus a SUPER button that appears when the bar is full.
   const pad = el('div', 'touch-pad right', document.body);
   const sup = el('button', 'touch-btn super hidden', pad);
   sup.textContent = 'SUPER';
-  sup.addEventListener('pointerdown', (e) => { e.preventDefault(); input.press('TouchSuper'); });
+  sup.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+    input.press('TouchSuper');
+  });
   const supUp = () => input.release('TouchSuper');
   sup.addEventListener('pointerup', supUp);
   sup.addEventListener('pointercancel', supUp);
+
+  const digBtn = el('button', 'touch-btn dig', pad);
+  digBtn.textContent = 'DIG';
+  digBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+    input.press('TouchDig');
+    digBtn.classList.add('on');
+  });
+  const digUp = () => { input.release('TouchDig'); digBtn.classList.remove('on'); };
+  digBtn.addEventListener('pointerup', digUp);
+  digBtn.addEventListener('pointercancel', digUp);
+
   const btn = el('button', 'touch-btn action', pad);
   btn.textContent = 'JUMP';
   btn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
     input.press('TouchAction');
     btn.classList.add('on');
   });
@@ -80,6 +99,19 @@ export function createTouchControls(input) {
         btn.textContent = label;
         btn.classList.toggle('smash', air);
       }
+    },
+    reset() {
+      id = null;
+      setMove(0);
+      base.classList.remove('on');
+      base.style.left = base.style.top = '';
+      btn.classList.remove('on');
+      digBtn.classList.remove('on');
+      input.release('KeyA');
+      input.release('KeyD');
+      input.release('TouchAction');
+      input.release('TouchDig');
+      input.release('TouchSuper');
     },
   };
 }

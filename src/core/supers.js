@@ -1,8 +1,10 @@
 import { CONFIG } from '../config/config.js';
-import { GOOD_COLOR } from '../entities/powerups.js';
+import { BAD_COLOR } from '../entities/powerups.js';
 
 const S = CONFIG.supers;
 const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
+
+export const SUPER_IDS = ['giant', 'turbo', 'rocket', 'fireball', 'freezeRay', 'shrinkRay'];
 
 // The super power of a blob (CONFIG.blobs entry) → { name, effects }.
 export const superOf = (blob) => S[blob.super];
@@ -14,6 +16,7 @@ export function fillPower(g, dt) {
     for (const e of p.events) {
       if (e === 'bonk') add += S.fillTouch;
       if (e === 'smash') add += S.fillSmash;
+      if (e === 'dig') add += S.fillDig;
     }
     p.power = Math.min(1, p.power + add);
   }
@@ -26,7 +29,7 @@ export function trySuper(g, i) {
   if (p.power < 1 || p.frozen) return false;
   p.power = 0;
   const blob = g.blobs[i];
-  const sp = superOf(blob);
+  const sp = S[g.superIds?.[i] ?? blob.super];
   const rival = g.players[1 - i];
   for (const [kind, target, value, time] of sp.effects) {
     const slot = { big: 'size', tiny: 'size', fast: 'speed', jump: 'jump', fire: 'fire', freeze: 'freeze' }[kind];
@@ -46,7 +49,7 @@ export function trySuper(g, i) {
   const curse = sp.effects.find((e) => e[1] === 'rival');
   if (curse) {
     const r = g.view.toScreen(rival.x, rival.height + 1.2);
-    setTimeout(() => g.hud.toast(curse[0] === 'freeze' ? '❄️ FROZEN!' : '🐜 TINY!', hex(GOOD_COLOR), r.x, r.y), 250);
+    setTimeout(() => g.hud.toast(curse[0] === 'freeze' ? '❄️ FROZEN!' : '🐜 TINY!', hex(BAD_COLOR), r.x, r.y), 250);
   }
   return true;
 }

@@ -15,12 +15,26 @@ export class Hud {
       </div>
       <div class="power p1"><b></b><span>SUPER · S</span></div>
       <div class="power p2"><b></b><span>SUPER · ↓</span></div>
-      <div class="fxrow p1"></div><div class="fxrow p2"></div>
+      <div class="fxrow p1"></div><div class="fxrow p2"></div><div class="fxrow mid"></div>
       <div class="ready"></div><div class="ready"></div>
       <div class="flash"></div><div class="count"></div>
       <div class="banner hidden"></div>
       <div class="marker hidden">▲</div>
-      <button class="mute" title="Sound (M)"></button>`;
+      <button class="pause-btn" title="Pause (Esc)">⏸</button>
+      <button class="mute" title="Sound (M)"></button>
+      <div class="pause-overlay hidden">
+        <div class="pause-card">
+          <h2>PAUSED</h2>
+          <button data-act="resume">RESUME ▶</button>
+          <button data-act="restart">RESTART ↻</button>
+          <button data-act="menu">MAIN MENU</button>
+          <p class="pause-hints">
+            Move: A/D or ◀/▶ &nbsp;·&nbsp; Jump: W or ▲<br>
+            Smash: Space / Enter (hold ◀/▶ to aim) &nbsp;·&nbsp; Dig/Manşet: Shift / E<br>
+            Super: S / ▼ &nbsp;·&nbsp; 🟢 Buff &nbsp;·&nbsp; 🔴 Trap! &nbsp;·&nbsp; 🟡 Ball Mod
+          </p>
+        </div>
+      </div>`;
     document.body.appendChild(this.root);
 
     this.scoreEls = this.root.querySelectorAll('.score span');
@@ -29,10 +43,18 @@ export class Hud {
     this.readyEls = [...this.root.querySelectorAll('.ready')];
     this.flashEl = this.root.querySelector('.flash');
     this.countEl = this.root.querySelector('.count');
-    this.fxRows = [...this.root.querySelectorAll('.fxrow')];
+    this.fxRows = [this.root.querySelector('.fxrow.p1'), this.root.querySelector('.fxrow.p2')];
+    this.midFxRow = this.root.querySelector('.fxrow.mid');
     this.marker = this.root.querySelector('.marker');
+    this.pauseBtn = this.root.querySelector('.pause-btn');
+    this.pauseEl = this.root.querySelector('.pause-overlay');
     this.muteBtn = this.root.querySelector('.mute');
     this.muteBtn.addEventListener('click', () => { actions.mute(); this.muteBtn.blur(); });
+    this.pauseBtn.addEventListener('click', () => { actions.pause?.(); this.pauseBtn.blur(); });
+    this.pauseEl.addEventListener('click', (e) => {
+      const act = e.target.dataset?.act;
+      if (act) actions[act]?.();
+    });
     this.banner.addEventListener('click', (e) => {
       const act = e.target.dataset?.act;
       if (act) actions[act]();
@@ -46,6 +68,7 @@ export class Hud {
     this.colors = blobs.map((b) => hex(b.color));
     this.scoreEls.forEach((el, i) => { el.style.color = this.colors[i]; });
     this.powerEls.forEach((el, i) => el.style.setProperty('--c', this.colors[i]));
+    this.powerEls[0].lastElementChild.textContent = twoP ? 'SUPER · S' : 'SUPER · S/↓';
     this.powerEls[1].lastElementChild.textContent = twoP ? 'SUPER · ↓' : 'SUPER';
   }
 
@@ -68,18 +91,22 @@ export class Hud {
     el.style.transform = `translate(${at.x}px, ${at.y}px) translate(-50%, -100%)`;
   }
 
-  // Active power-up effects per player: icon in a ring that empties as time runs out.
-  // list[i] = [{ kind, icon, frac (0..1 left), good (helps that player) }].
-  setEffects(list) {
-    list.forEach((effs, i) => {
-      const row = this.fxRows[i];
-      const key = effs.map((e) => e.kind).join();
+  // Active power-up effects per player (and neutral ball effects in the center).
+  setEffects(list, ballEffects = []) {
+    const renderRow = (row, effs) => {
+      const key = effs.map((e) => `${e.kind}:${e.cls}`).join();
       if (row.dataset.key !== key) {
         row.dataset.key = key;
-        row.innerHTML = effs.map((e) => `<i class="${e.good ? 'good' : 'bad'}"><span>${e.icon}</span></i>`).join('');
+        row.innerHTML = effs.map((e) => `<i class="${e.cls}"><span>${e.icon}</span></i>`).join('');
       }
       effs.forEach((e, k) => row.children[k].style.setProperty('--p', e.frac.toFixed(3)));
-    });
+    };
+    list.forEach((effs, i) => renderRow(this.fxRows[i], effs));
+    renderRow(this.midFxRow, ballEffects);
+  }
+
+  setPaused(on) {
+    this.pauseEl.classList.toggle('hidden', !on);
   }
 
   // Big 3-2-1-GO! in the middle of the screen ('' hides it).

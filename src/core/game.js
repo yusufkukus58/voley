@@ -46,9 +46,30 @@ export class Game {
     this.input = new Input();
     this.match = new Match();
     this.sfx = new Sfx();
-    this.hud = new Hud({ again: () => this.again(), menu: () => this.openMenu(), mute: () => this.toggleMute() });
+    this.hud = new Hud({
+      again: () => this.again(),
+      menu: () => this.openMenu(),
+      mute: () => this.toggleMute(),
+      pause: () => this.togglePause(),
+      resume: () => this.setPaused(false),
+      restart: () => { this.setPaused(false); this.restart(); },
+    });
     this.hud.setMuted(this.sfx.muted);
-    addEventListener('keydown', (e) => { if (e.code === 'KeyM') this.toggleMute(); });
+    this.paused = false;
+    this.overDelay = 0;
+    addEventListener('keydown', (e) => {
+      if (e.code === 'KeyM') this.toggleMute();
+      if ((e.code === 'Escape' || e.code === 'KeyP')
+        && !document.querySelector('.panel-wrap')
+        && this.menu.root.classList.contains('hidden')) {
+        this.togglePause();
+      }
+    });
+    const autoPause = () => {
+      if (this.mode !== 'demo' && !this.intro && this.match.state !== 'over' && !this.paused) this.setPaused(true);
+    };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+    window.addEventListener('blur', autoPause);
 
     this.profile = new Profile();
     this.setup = loadSetup();
@@ -79,6 +100,10 @@ export class Game {
   // Show the picked characters and arena (also live while browsing the menu).
   applySetup(s) {
     this.blobs = [blobById(s.p1), blobById(s.p2)];
+    this.superIds = [
+      s.super1 && CONFIG.supers[s.super1] ? s.super1 : this.blobs[0].super,
+      this.mode === '2p' && s.super2 && CONFIG.supers[s.super2] ? s.super2 : this.blobs[1].super,
+    ];
     // Skins and costumes: only owned ones; a bot rival plays in the classic look.
     const worn = (a, b) => [a, this.mode === '2p' ? b : 'none'].map((k) => (this.profile.owns(k) ? k : 'none'));
     const skins = worn(s.skin1, s.skin2);
@@ -110,7 +135,7 @@ export class Game {
     this.mode = mode;
     this.applySetup(setup);
     this.controllers = [
-      () => this.input.get(0),
+      () => this.input.get(0, mode !== '2p'),
       mode === '2p' ? () => this.input.get(1) : this.botController(1, mode),
     ];
     this.hud.setVisible(true);
@@ -118,6 +143,10 @@ export class Game {
   }
 
   openMenu() {
+    this.setPaused(false);
+    this.ball.clearEffects();
+    this.input.clearAll();
+    this.touch?.reset();
     this.mode = 'demo';
     this.tour = null;
     this.intro = false;
@@ -128,6 +157,22 @@ export class Game {
     this.hud.setVisible(false);
     this.menu.show();
     this.restart();
+  }
+
+  setPaused(on) {
+    if (this.paused === on) return;
+    this.paused = on;
+    if (on) {
+      this.input.clearAll();
+      this.touch?.reset();
+    }
+    document.body.classList.toggle('paused', on);
+    this.hud.setPaused(on);
+  }
+
+  togglePause() {
+    if (this.mode === 'demo' || this.intro || this.match.state === 'over') return;
+    this.setPaused(!this.paused);
   }
 
   // Score in the HUD and on the wooden sign.
@@ -154,7 +199,10 @@ export class Game {
       this.hud.countdown(n > 0 ? String(n) : 'GO!');
       this.sound(n > 0 ? 'tick' : 'go');
     }
-    if (n <= 0) setTimeout(() => this.hud.countdown(''), 600);
+    if (n <= 0) {
+      this.input.clearPressed();
+      setTimeout(() => this.hud.countdown(''), 600);
+    }
   }
 
   // Sounds only during a real match, not the silent menu demo.
@@ -163,14 +211,18 @@ export class Game {
   }
 
   botController(i, level) {
-    const bot = new Bot(this.players[i], this.players[1 - i], this.net, level);
+    const bot = new Bot(this.players[i], this.players[1 - i], this.net, level, this.superIds?.[i] ?? this.blobs?.[i]?.super ?? null);
     return (dt) => bot.input(dt, this.ball);
   }
 
   restart() {
+    this.setPaused(false);
     this.ceremony.stop();
     this.items.reset();
+    this.ball.clearEffects();
     this.players.forEach((p) => p.clearEffects());
+    this.input.clearPressed();
+    this.touch?.reset();
     this.match.reset();
     this.showScores();
     this.serve();
@@ -186,11 +238,14 @@ export class Game {
   }
 
   step(dt) {
-    if (this.intro) return; // tournament ladder / VS on screen
+    if (this.intro || this.paused) return; // tournament ladder / VS on screen, or paused
     if (this.match.state === 'over') {
       if (this.mode === 'demo') this.restart();
-      else if (AGAIN_KEYS.some((k) => this.input.consume(k))) this.again();
-      else this.ceremony.update(dt);
+      else {
+        this.overDelay = Math.max(0, this.overDelay - dt);
+        if (this.overDelay <= 0 && AGAIN_KEYS.some((k) => this.input.consume(k))) this.again();
+        else this.ceremony.update(dt);
+      }
       return;
     }
     if (this.freeze > 0) { this.freeze -= dt; return; }
@@ -201,10 +256,12 @@ export class Game {
       // One-button play (touch): jump on the ground, smash in the air.
       if (input.action) input[p.onGround ? 'jump' : 'smash'] = true;
       p.step(dt, input);
+      if (input.dig) p.queueDig((input.right ? 1 : 0) - (input.left ? 1 : 0));
+      p.updateDig(dt, this.ball);
       // Direction held while smashing aims it: toward the net = short.
-      if (input.smash) p.queueSmash(input.aim ?? ((input.right ? 1 : 0) - (input.left ? 1 : 0)) * -p.side);
+      if (input.smash) p.queueSmash(input.aim ?? ((input.right ? 1 : 0) - (input.left ? 1 : 0)) * -p.side, input.smashMul ?? 1);
       p.updateSmash(dt, this.ball);
-      if (input.super && trySuper(this, i) && i === 0) track(this, 'supers');
+      if (this.match.state === 'play' && input.super && trySuper(this, i) && i === 0) track(this, 'supers');
     });
     this.ball.step(dt, this.net, this.players);
     if (this.match.state === 'play') fillPower(this, dt);
@@ -233,8 +290,12 @@ export class Game {
 
   onMatchOver(winner) {
     const vsBot = this.mode !== '2p';
+    this.setPaused(false);
     this.items.remove();
+    this.ball.clearEffects();
     this.players.forEach((p) => p.clearEffects());
+    this.input.clearPressed();
+    this.overDelay = 0.5;
     if (this.tour) {
       const { reward, opts } = roundOver(this, winner === 0);
       this.hud.gameOver(winner, true, reward, opts);
@@ -251,11 +312,12 @@ export class Game {
 
   render(alpha, dt) {
     const b = this.ball;
+    const animDt = this.paused ? 0 : dt;
     feedback.frameParticles(this);
     feedback.hudEffects(this);
-    this.views.forEach((v) => v.update(dt, alpha, b.x));
+    this.views.forEach((v) => v.update(animDt, alpha, b.x));
     const ring = (this.touch ? CONFIG.ball.ringModesTouch : CONFIG.ball.ringModes).includes(this.mode);
-    b.render(alpha, ring && this.match.state === 'play' ? this.net : null, dt);
+    b.render(alpha, ring && this.match.state === 'play' ? this.net : null, animDt);
     this.items.render();
     this.touch?.setAir(!this.players[0].onGround);
     this.touch?.setSuper(this.players[0].power >= 1 && this.match.state === 'play');
@@ -263,14 +325,14 @@ export class Game {
     this.players.forEach((p, i) => {
       const human = i === 0 || this.mode === '2p';
       const show = human && p.power >= 1 && this.match.state === 'play' && !p.frozen;
-      const key = i === 1 ? '↓' : this.touch ? 'SUPER' : 'S';
+      const key = i === 1 ? '↓' : this.touch ? 'SUPER' : (this.mode === '2p' ? 'S' : 'S/↓');
       this.hud.setReady(i, show ? this.view.toScreen(p.x, p.y + p.height + 0.5) : null, key);
     });
-    this.fx.update(dt);
+    this.fx.update(animDt);
 
     // Ball above the top of the screen: show where it is.
-    const top = this.view.toScreen(b.x, b.y - CONFIG.ball.radius);
+    const top = this.view.toScreen(b.x, b.y - b.radius);
     this.hud.ballMarker(top.y < 0 ? this.view.toScreen(b.x, 0).x : null);
-    this.view.render(dt);
+    this.view.render(animDt);
   }
 }

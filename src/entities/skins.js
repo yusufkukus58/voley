@@ -5,21 +5,25 @@ import * as THREE from 'three';
 export const SKINS = [
   { id: 'none', name: 'CLASSIC', price: 0 },
   { id: 'gold', name: 'GOLD', price: 150 },
-  { id: 'chrome', name: 'CHROME', price: 250 },
-  { id: 'ice', name: 'ICE', price: 300 },
-  { id: 'lava', name: 'LAVA', price: 400 },
-  { id: 'rainbow', name: 'RAINBOW', price: 500 },
+  { id: 'chrome', name: 'SILVER', price: 250 },
+  { id: 'ice', name: 'CRYSTAL', price: 300 },
+  { id: 'lava', name: 'MAGMA', price: 400 },
+  { id: 'rainbow', name: 'PRISM', price: 500 },
   { id: 'galaxy', name: 'GALAXY', price: 700 },
 ];
 
 const MATERIALS = {
-  gold: () => ({ color: 0xffc83d, metalness: 0.95, roughness: 0.25 }),
-  chrome: () => ({ color: 0xe8eef5, metalness: 1, roughness: 0.08 }),
-  ice: () => ({ color: 0xa8e6ff, metalness: 0.1, roughness: 0.05, transparent: true, opacity: 0.82, emissive: 0x1a6a96, emissiveIntensity: 0.35 }),
-  lava: () => ({ color: 0x3a0a02, metalness: 0.2, roughness: 0.6, emissive: 0xff3c00, emissiveIntensity: 0.5 }),
-  rainbow: () => ({ color: 0xff0000, metalness: 0.15, roughness: 0.3 }),
-  galaxy: () => ({ color: 0x40227f, metalness: 0.3, roughness: 0.35, emissive: 0xffffff, emissiveMap: starTexture(), emissiveIntensity: 1 }),
+  gold: () => ({ color: 0xffd24a, metalness: 0.62, roughness: 0.22, emissive: 0x3b2200, emissiveIntensity: 0.25 }),
+  chrome: () => ({ color: 0xeef5ff, metalness: 0.72, roughness: 0.14, emissive: 0x1a2636, emissiveIntensity: 0.18 }),
+  ice: () => ({ color: 0x5ae2ff, metalness: 0.18, roughness: 0.12, emissive: 0x1680b8, emissiveIntensity: 0.28 }),
+  lava: () => ({ color: 0xff511a, metalness: 0.12, roughness: 0.34, emissive: 0xff4500, emissiveIntensity: 0.35 }),
+  rainbow: () => ({ color: 0xff6b8b, metalness: 0.18, roughness: 0.25 }),
+  galaxy: () => ({ color: 0x5230b5, metalness: 0.22, roughness: 0.32, emissive: 0xffffff, emissiveMap: starTexture(), emissiveIntensity: 0.75 }),
 };
+
+export function skinStyle(id) {
+  return MATERIALS[id] ? MATERIALS[id]() : null;
+}
 
 // Put skin `id` on a model (a clone owned by the caller). Returns an
 // update(dt) for animated skins (lava pulse, rainbow), else null.
@@ -30,40 +34,46 @@ export function applySkin(model, id) {
     m.userData.baseMaterial ??= m.material;
     if (id === 'none' || !MATERIALS[id]) { m.material = m.userData.baseMaterial; continue; }
     const mat = new THREE.MeshStandardMaterial({ ...MATERIALS[id](), map: m.userData.baseMaterial.map ?? null });
-    if (mat.map) grayMap(mat);
+    if (mat.map) faceSafeSkin(mat);
     m.material = mat;
   }
   if (id === 'lava') {
     let t = 0;
     return (dt) => {
       t += dt;
-      for (const m of meshes) m.material.emissiveIntensity = 0.45 + 0.3 * Math.sin(t * 4);
+      for (const m of meshes) m.material.emissiveIntensity = 0.28 + 0.20 * Math.sin(t * 4);
     };
   }
   if (id === 'rainbow') {
     let t = 0;
     return (dt) => {
       t += dt;
-      for (const m of meshes) m.material.color.setHSL((t * 0.25) % 1, 0.85, 0.55);
+      for (const m of meshes) m.material.color.setHSL((t * 0.22) % 1, 0.78, 0.60);
     };
   }
   return null;
 }
 
-// Use only the brightness of the texture (×1.6), so the skin color shows
-// through while eyes and mouth stay readable.
-function grayMap(mat) {
+// Keep crisp white sclera and dark pupils/mouth untouched while tinting the body.
+function faceSafeSkin(mat) {
   mat.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <map_fragment>',
       `#ifdef USE_MAP
         vec4 texelColor = texture2D(map, vMapUv);
+        float maxC = max(texelColor.r, max(texelColor.g, texelColor.b));
+        float minC = min(texelColor.r, min(texelColor.g, texelColor.b));
+        float sat = maxC - minC;
         float lum = dot(texelColor.rgb, vec3(0.299, 0.587, 0.114));
-        diffuseColor.rgb *= vec3(min(1.0, lum * 1.6));
+        float keepWhite = smoothstep(0.60, 0.72, minC) * (1.0 - smoothstep(0.18, 0.30, sat));
+        float keepDark = 1.0 - smoothstep(0.16, 0.28, maxC);
+        float keepFace = clamp(keepWhite + keepDark, 0.0, 1.0);
+        vec3 skinRgb = diffuseColor.rgb * (0.58 + 0.50 * min(1.0, lum * 1.35));
+        diffuseColor.rgb = mix(skinRgb, texelColor.rgb, keepFace);
       #endif`,
     );
   };
-  mat.customProgramCacheKey = () => 'grayMap';
+  mat.customProgramCacheKey = () => 'faceSafeSkin';
 }
 
 // Little star field painted on a canvas (galaxy glow).

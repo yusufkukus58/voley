@@ -34,7 +34,23 @@ export class Ball {
     this.target.position.y = 0.02;
     scene.add(this.target);
     this.pulse = 0;
+    this.effects = {};
+    this.visSize = 1;
   }
+
+  addEffect(slot, kind, value, time) {
+    this.effects[slot] = { kind, value, t: time, total: time };
+  }
+
+  clearEffects() {
+    this.effects = {};
+    this.visSize = 1;
+    this.mesh.scale.setScalar(1);
+  }
+
+  get size() { return this.effects.size?.value ?? 1; }
+  get radius() { return B.radius * this.size; }
+  get gravityScale() { return B.gravityScale * (this.effects.grav?.value ?? 1); }
 
   // Trophy ceremony swaps in the golden ball.
   setGold(on) {
@@ -62,13 +78,16 @@ export class Ball {
     this.prevY = this.y;
     this.hot -= dt;
     if (this.hold > 0) { this.hold -= dt; return; }
+    for (const [slot, e] of Object.entries(this.effects)) {
+      if ((e.t -= dt) <= 0) delete this.effects[slot];
+    }
 
-    this.vy += CONFIG.physics.gravity * B.gravityScale * dt;
+    this.vy += CONFIG.physics.gravity * this.gravityScale * dt;
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 
     this.collideBounds();
-    const netHit = circleVsRect(this.x, this.y, B.radius, net.minX, net.minY, net.maxX, net.maxY);
+    const netHit = circleVsRect(this.x, this.y, this.radius, net.minX, net.minY, net.maxX, net.maxY);
     if (netHit) bounce(this, netHit, B.netBounce);
     this.ignoreTime -= dt;
     for (const p of players) {
@@ -82,16 +101,17 @@ export class Ball {
       this.vx *= cap / speed;
       this.vy *= cap / speed;
     }
-    this.spin -= (this.vx / B.radius) * dt;
+    this.spin -= (this.vx / this.radius) * dt;
   }
 
   collideBounds() {
     const hw = CONFIG.court.halfWidth;
-    if (this.x - B.radius < -hw) { this.x = -hw + B.radius; this.vx = Math.abs(this.vx) * B.wallBounce; }
-    if (this.x + B.radius > hw) { this.x = hw - B.radius; this.vx = -Math.abs(this.vx) * B.wallBounce; }
-    if (this.y - B.radius < 0) {
+    const r = this.radius;
+    if (this.x - r < -hw) { this.x = -hw + r; this.vx = Math.abs(this.vx) * B.wallBounce; }
+    if (this.x + r > hw) { this.x = hw - r; this.vx = -Math.abs(this.vx) * B.wallBounce; }
+    if (this.y - r < 0) {
       this.landed = true;
-      this.y = B.radius;
+      this.y = r;
       this.vy = Math.abs(this.vy) * B.groundBounce;
       this.vx *= B.groundFriction;
     }
@@ -99,13 +119,16 @@ export class Ball {
 
   collidePlayer(p) {
     const hit = circleVsCapsule(
-      this.x, this.y, B.radius, p.x, p.capsuleBottom, p.capsuleTop, p.radius,
+      this.x, this.y, this.radius, p.x, p.capsuleBottom, p.capsuleTop, p.radius,
     );
     if (!hit) return;
     const incoming = -((this.vx - p.vx) * hit.nx + (this.vy - p.vy) * hit.ny);
     const rest = incoming > B.hardHitSpeed ? B.hardHitBounce : B.playerBounce;
     if (!bounce(this, hit, rest, p.vx, p.vy)) return;
-    p.events.push('bonk');
+    if (p.bonkCd <= 0) {
+      p.events.push('bonk');
+      p.bonkCd = 0.1;
+    }
     this.lastTouch = p;
     this.hot = 0;
     // Hidden aim assist: a header that goes up always carries some speed toward the net.
@@ -121,12 +144,14 @@ export class Ball {
 
   // net: pass it to show the landing ring, null to hide it (between points).
   render(alpha, net, dt) {
-    const land = net ? predictX(this, net, B.radius) : null;
+    this.visSize += (this.size - this.visSize) * Math.min(1, 8 * dt);
+    this.mesh.scale.setScalar(this.visSize);
+    const land = net ? predictX(this, net, this.radius) : null;
     this.target.visible = land !== null;
     if (land !== null) {
       this.pulse += dt;
       this.target.position.x = land;
-      this.target.scale.setScalar(1 + 0.12 * Math.sin(this.pulse * 8));
+      this.target.scale.setScalar((1 + 0.12 * Math.sin(this.pulse * 8)) * this.visSize);
       this.target.material.opacity = 0.75;
     }
     const x = this.prevX + (this.x - this.prevX) * alpha;
@@ -138,7 +163,7 @@ export class Ball {
     // Shadow shrinks and fades with height.
     const s = Math.max(0.4, 1.4 - y * 0.12);
     this.shadow.position.x = x;
-    this.shadow.scale.setScalar(s);
+    this.shadow.scale.setScalar(s * this.visSize);
     this.shadow.material.opacity = 0.3 * s;
   }
 }
@@ -148,14 +173,15 @@ export class Ball {
 const SIM_DT = 1 / 60;
 export function predictX(ball, net, hitY) {
   const b = { x: ball.x, y: ball.y, vx: ball.vx, vy: ball.vy };
-  const g = CONFIG.physics.gravity * B.gravityScale;
-  const hw = CONFIG.court.halfWidth - B.radius;
+  const r = ball.radius ?? B.radius;
+  const g = CONFIG.physics.gravity * (ball.gravityScale ?? B.gravityScale);
+  const hw = CONFIG.court.halfWidth - r;
   for (let t = 0; t < CONFIG.bot.predictTime; t += SIM_DT) {
     b.vy += g * SIM_DT;
     b.x += b.vx * SIM_DT;
     b.y += b.vy * SIM_DT;
     if (Math.abs(b.x) > hw) { b.x = Math.sign(b.x) * hw; b.vx *= -B.wallBounce; }
-    const hit = circleVsRect(b.x, b.y, B.radius, net.minX, net.minY, net.maxX, net.maxY);
+    const hit = circleVsRect(b.x, b.y, r, net.minX, net.minY, net.maxX, net.maxY);
     if (hit) bounce(b, hit, B.netBounce);
     if (b.vy < 0 && b.y <= hitY) return b.x;
   }

@@ -36,8 +36,8 @@ export class Menu {
         </div>
         <h1>BLOB<span>VOLLEY</span></h1>
         <div class="modes">${MODES.map((m) => `<button data-mode="${m.id}">${m.label}</button>`).join('')}</div>
-        <p class="keys">Move: A / D &nbsp;·&nbsp; Jump: W &nbsp;·&nbsp; Smash: Space &nbsp;·&nbsp; Super: S<br>
-          Player 2: arrows &nbsp;·&nbsp; Smash: Enter &nbsp;·&nbsp; Super: ↓</p>
+        <p class="keys">1P: A/D or ◀/▶ move &nbsp;·&nbsp; W/▲ jump &nbsp;·&nbsp; Space/Enter smash &nbsp;·&nbsp; Shift/E manşet &nbsp;·&nbsp; S/▼ super<br>
+          2P: P1 WASD + Space + E + S &nbsp;|&nbsp; P2 Arrows + Enter + R.Shift + ↓</p>
       </div>`;
     document.body.appendChild(this.root);
     this.modesScreen = this.root.querySelector('.modes-screen');

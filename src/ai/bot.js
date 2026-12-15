@@ -9,16 +9,17 @@ const P = CONFIG.player;
 // comes down on its side, and walks a bit behind that spot so a header goes
 // forward. Returns the same input shape as a keyboard player.
 export class Bot {
-  constructor(player, opponent, net, level) {
+  constructor(player, opponent, net, level, superKind = null) {
     this.p = player;
     this.opp = opponent;
     this.net = net;
     this.L = CONFIG.bot[level];
+    this.superKind = superKind;
     this.timer = 0;
     this.frame = 0;
     this.targetX = player.side * P.startX;
     this.incoming = false;
-    this.plan = { jump: false, smash: false, miss: 0 };
+    this.plan = { jump: false, smash: false, dig: false, miss: 0 };
   }
 
   input(dt, ball) {
@@ -31,6 +32,7 @@ export class Bot {
     if (incoming && !this.incoming) {
       this.plan.jump = Math.random() < L.jump;
       this.plan.smash = Math.random() < L.smash;
+      this.plan.dig = Math.random() < (L.dig ?? 0);
       this.plan.miss = Math.random() < L.blunder ? (Math.random() < 0.5 ? -1 : 1) * CONFIG.bot.blunderError : 0;
     }
     this.incoming = incoming;
@@ -38,7 +40,7 @@ export class Bot {
     this.timer -= dt;
     if (this.timer <= 0) {
       this.timer = L.reaction;
-      const x = predictX(ball, this.net, p.height + B.radius * 0.5);
+      const x = predictX(ball, this.net, p.height + ball.radius * 0.5);
       const land = x !== null && Math.sign(x) === p.side ? x : null;
       const target = land === null
         ? p.side * P.startX
@@ -50,21 +52,30 @@ export class Bot {
     this.frame++;
     const moving = (this.frame % 10) < L.pace * 10;
     const dx = this.targetX - p.x;
-    const out = { left: moving && dx < -0.15, right: moving && dx > 0.15, jump: false, smash: false };
+    const out = { left: moving && dx < -0.15, right: moving && dx > 0.15, jump: false, smash: false, dig: false };
 
     const bx = ball.x - p.x;
     const by = ball.y - p.capsuleTop;
-    if (mine && this.plan.jump && p.onGround && ball.vy < 0 && Math.abs(bx) < 1.2 && by > 1.2 && by < 3.2) {
+    const nearNet = Math.abs(ball.x) < CONFIG.bot.spikeZone;
+    if (mine && p.onGround && ball.vy < 1 && Math.abs(bx) < 1.5
+      && ((nearNet && this.plan.smash && by > 0.7 && by < 3.4) || (this.plan.jump && ball.vy < 0 && by > 1.2 && by < 3.2))) {
       out.jump = true;
     }
-    const nearNet = Math.abs(ball.x) < CONFIG.bot.spikeZone;
-    if (mine && nearNet && this.plan.smash && by > -0.2 && Math.hypot(bx, by) < CONFIG.smash.reach * 0.95) {
+    if (mine && nearNet && this.plan.smash && by > -0.35 && Math.hypot(bx, by) < CONFIG.smash.reach * 0.95) {
       out.smash = true;
       out.aim = this.aimAway();
+      out.smashMul = L.smashMul ?? 1;
       this.plan.smash = false;
     }
-    // Super: fire it once the bar is full and the ball is over here.
-    if (p.power >= 1 && mine && Math.random() < dt * L.jump) out.super = true;
+    if (mine && this.plan.dig && p.onGround && ball.vy < 0 && ball.y < 2.4 && Math.abs(bx) < 2.2
+      && (ball.hot > 0 || Math.hypot(ball.vx, ball.vy) > 12 || Math.abs(bx) > 1.1)) {
+      out.dig = true;
+      this.plan.dig = false;
+    }
+    // Super: curses fire when the ball is heading to/on the opponent's side; buffs fire on own side.
+    const curseSuper = this.superKind === 'freezeRay' || this.superKind === 'shrinkRay';
+    const superWindow = curseSuper ? (!mine || Math.sign(ball.vx) === -p.side) : mine;
+    if (p.power >= 1 && superWindow && Math.random() < dt * L.jump) out.super = true;
     return out;
   }
 

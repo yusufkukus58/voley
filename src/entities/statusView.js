@@ -10,7 +10,7 @@ const P = CONFIG.player;
 export class StatusView {
   constructor(root, player) {
     this.p = player;
-    this.icons = [0, 1, 2].map(() => {
+    this.icons = [0, 1, 2, 3].map(() => {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
       s.scale.set(0.55, 0.55, 1);
       s.renderOrder = 3;

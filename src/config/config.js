@@ -79,9 +79,10 @@ export const CONFIG = {
 
   smash: {
     reach: 1.9,         // max distance from head top to ball center (generous on purpose)
-    buffer: 0.15,       // an early press keeps trying this long before it counts as a miss
+    buffer: 0.18,       // an early press keeps trying this long before it counts as a miss
     cooldown: 0.45,
     speed: 20,
+    airLift: 2.2,       // subtle hang/pop on aerial spike
     // Landing spot past the net, picked by the direction held while smashing:
     // [held away from net, nothing held, held toward net].
     aimX: [5.8, 3.6, 1.6],
@@ -91,6 +92,17 @@ export const CONFIG = {
     ignoreTime: 0.2,    // ball passes through the smasher for this long
     hitStop: 0.06,      // game freezes this long on a smash contact (impact feel)
     hotTime: 0.9,       // seconds a smashed ball leaves a fiery trail
+  },
+
+  dig: {
+    reach: 1.75,        // generous reflex reach around the player
+    buffer: 0.16,       // early press buffer
+    cooldown: 0.48,
+    diveSpeed: 9.5,     // horizontal dive lunge burst when moving on the ground
+    passVy: 13.5,       // high controlled volleyball bump pass
+    passVx: 3.0,        // gentle forward set toward the net
+    lobVx: 6.2,         // higher lob over the net when holding toward the net
+    ignoreTime: 0.16,
   },
 
   player: {
@@ -116,10 +128,11 @@ export const CONFIG = {
     breatheSpeed: 3.5,
     hopHeight: 0.12,          // little hops while running
     hopSpeed: 14,
-    smashTime: 0.32,          // wind-up + strike + recover
-    flipTime: 0.4,            // a smash in the air is a forward flip this long
-    smashWindup: 0.3,         // lean back (radians)
-    smashStrike: 0.55,        // lean into the hit (radians)
+    smashTime: 0.34,          // wind-up + strike + recover
+    digTime: 0.32,            // forearm bump / dive duration
+    flipTime: 0.4,            // unused legacy constant kept for config stability
+    smashWindup: 0.42,        // lean back (radians)
+    smashStrike: 0.68,        // lean into the hit (radians)
   },
 
   ball: {
@@ -151,11 +164,11 @@ export const CONFIG = {
   //   blunder: chance per incoming ball to misread it badly (gives the player points)
   //   offset: stands this far behind the landing spot so headers go forward
   bot: {
-    easy: { reaction: 0.35, error: 1.0, pace: 0.7, jump: 0.25, smash: 0.15, blunder: 0.3, offset: 0.35 },
-    medium: { reaction: 0.22, error: 0.6, pace: 0.85, jump: 0.55, smash: 0.5, blunder: 0.15, offset: 0.45 },
-    hard: { reaction: 0.11, error: 0.25, pace: 1, jump: 0.9, smash: 0.95, blunder: 0.04, offset: 0.5 },
+    easy: { reaction: 0.32, error: 0.9, pace: 0.72, jump: 0.38, smash: 0.42, dig: 0.15, blunder: 0.24, offset: 0.35, smashMul: 0.84 },
+    medium: { reaction: 0.2, error: 0.5, pace: 0.88, jump: 0.65, smash: 0.72, dig: 0.4, blunder: 0.12, offset: 0.45, smashMul: 0.94 },
+    hard: { reaction: 0.11, error: 0.22, pace: 1, jump: 0.92, smash: 0.95, dig: 0.75, blunder: 0.04, offset: 0.5, smashMul: 1 },
     blunderError: 1.8,  // meters a blunder misses by
-    spikeZone: 2.6,     // bots only smash this close to the net (where it becomes a spike)
+    spikeZone: 4.5,     // bots spike from mid-court to the net
     predictTime: 3,     // seconds of ball flight it simulates ahead
   },
 
@@ -220,18 +233,19 @@ export const CONFIG = {
   supers: {
     fillTouch: 0.1,
     fillSmash: 0.18,
+    fillDig: 0.08,
     fillPerSecond: 0.012,
-    giant: { name: 'GIANT', effects: [['big', 'self', 1.5, 6]] },
-    turbo: { name: 'TURBO', effects: [['fast', 'self', 1.7, 6], ['jump', 'self', 1.15, 6]] },
-    rocket: { name: 'ROCKET JUMP', effects: [['jump', 'self', 1.45, 6]] },
-    fireball: { name: 'FIREBALL', effects: [['fire', 'self', 1, 6]] },
-    freezeRay: { name: 'FREEZE RAY', effects: [['freeze', 'rival', 1, 2.6]] },
-    shrinkRay: { name: 'SHRINK RAY', effects: [['tiny', 'rival', 0.62, 6]] },
+    giant: { name: 'GIANT', icon: '💪', desc: 'Grow huge & wide reach', effects: [['big', 'self', 1.5, 6]] },
+    turbo: { name: 'TURBO', icon: '⚡', desc: 'Super speed & jump boost', effects: [['fast', 'self', 1.7, 6], ['jump', 'self', 1.15, 6]] },
+    rocket: { name: 'ROCKET JUMP', icon: '🚀', desc: 'Sky-high super jumps', effects: [['jump', 'self', 1.45, 6]] },
+    fireball: { name: 'FIREBALL', icon: '🔥', desc: 'Blazing power smashes', effects: [['fire', 'self', 1, 6]] },
+    freezeRay: { name: 'FREEZE RAY', icon: '❄️', desc: 'Freeze rival for 2.6s', effects: [['freeze', 'rival', 1, 2.6]] },
+    shrinkRay: { name: 'SHRINK RAY', icon: '🐜', desc: 'Shrink rival for 6s', effects: [['tiny', 'rival', 0.62, 6]] },
   },
 
-  // Power-ups (Head Soccer style): bubbles float over the court; the player who
-  // touched the ball last when it pops one gets it. Good ones help the collector,
-  // curses hit the rival. Effects last `duration` seconds (freeze is shorter).
+  // Power-ups (classic Kafa Topu / Sports Heads style): bubbles float over the court.
+  // Whoever touched the ball last triggers it: green helps them, red curses them,
+  // yellow modifies the ball for everyone. Effects last `duration` seconds.
   powerups: {
     firstDelay: 6,          // seconds into a match before the first bubble
     every: [7, 12],         // random wait between bubbles
@@ -242,11 +256,13 @@ export const CONFIG = {
     duration: 7,
     freezeTime: 2.2,
     bigScale: 1.3,          // BIG: collector grows (more reach, bigger block)
-    tinyScale: 0.72,        // TINY: rival shrinks
+    tinyScale: 0.72,        // TINY: collector shrinks (red trap)
     fastMul: 1.4,           // FAST: collector moves faster
-    slowMul: 0.6,           // SLOW: rival moves slower
+    slowMul: 0.6,           // SLOW: collector moves slower (red trap)
     jumpMul: 1.2,           // JUMP: collector jumps higher
     fireMul: 1.3,           // FIRE: collector's smashes fly faster and burn
+    bigBallScale: 1.55,     // GIANT BALL: ball grows for everyone (yellow)
+    lowGravMul: 0.55,       // FLOATY BALL: ball floats with lower gravity (yellow)
   },
 
   // End-of-match trophy ceremony (see ceremony.js).

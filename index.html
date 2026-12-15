@@ -58,6 +58,7 @@
       font-weight: 900; color: rgba(255,255,255,.25); }
     #menu .hero.rival canvas { display: none; }
     #menu .hero.rival .hero-q { display: flex; }
+    #menu .hero.rival .upgrade { display: none; }
     #menu .hero-name { position: relative; font-size: clamp(20px, 4.4vh, 38px); font-weight: 900; line-height: 1;
       -webkit-text-stroke: 3px #14334a; paint-order: stroke fill; }
     #menu .hero-title { position: relative; font-size: clamp(10px, 1.7vh, 14px); font-weight: 800; letter-spacing: 2px; opacity: .9; margin: 2px 0 6px; }
@@ -68,14 +69,20 @@
     #menu .stat i { width: clamp(10px, 1.6vw, 18px); height: clamp(7px, 1.2vh, 10px); border-radius: 3px; background: rgba(0,0,0,.3); }
     #menu .stat i.on { background: #ffcc2e; box-shadow: 0 0 6px #ffcc2e; }
 
-    #menu .hero-super { position: relative; margin-top: 6px; padding: 3px 10px; border-radius: 99px; background: #ffcc2e;
+    #menu .super-row { position: relative; display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+    #menu .hero.rival .super-row, #menu .hero.rival .hero-super-desc { display: none; }
+    #menu .super-step { min-width: 0; padding: 2px 8px; border-radius: 9px; font-size: 16px; line-height: 1;
+      background: rgba(20,51,74,.75); box-shadow: none; }
+    #menu .hero-super { position: relative; padding: 3px 10px; border-radius: 99px; background: #ffcc2e;
       color: #14334a; font-weight: 900; font-size: clamp(10px, 1.7vh, 14px); letter-spacing: 1px; white-space: nowrap; }
     #menu .hero-super:empty { display: none; }
+    #menu .hero-super-desc { position: relative; margin-top: 2px; font-size: clamp(9px, 1.4vh, 12px); font-weight: 800;
+      opacity: .9; text-align: center; line-height: 1.15; }
     /* Skin picker over the bottom of the showcase */
-    #menu .wear { position: relative; display: grid; justify-items: center; gap: 4px; margin: -22px 0 4px; z-index: 1; }
+    #menu .wear { position: relative; display: grid; justify-items: center; gap: 4px; margin: -12px 0 4px; z-index: 1; }
     #menu .skin-row { display: flex; align-items: center; gap: 4px; }
     #menu .hero.rival .wear { display: none; }
-    #menu .skin-row button { min-width: 0; padding: 4px 8px; border-radius: 10px; font-size: clamp(11px, 1.8vh, 14px);
+    #menu .skin-row button { min-width: 0; padding: 3px 7px; border-radius: 10px; font-size: clamp(10px, 1.55vh, 13px);
       background: rgba(20,51,74,.75); box-shadow: none; }
     #menu .skin-row .skin-step { padding: 2px 9px; font-size: 18px; line-height: 1; }
     #menu .skin-label { white-space: nowrap; }
@@ -263,7 +270,9 @@
       #menu .wear { gap: 2px; margin: -10px 0 2px; }
       #menu .skin-row button { padding: 3px 8px; }
       #menu .stats { gap: 1px; }
-      #menu .hero-super, #menu .upgrade { margin-top: 3px; padding: 2px 10px; }
+      #menu .super-row, #menu .upgrade { margin-top: 3px; }
+      #menu .hero-super, #menu .upgrade { padding: 2px 10px; }
+      #menu .hero-super-desc { display: none; }
       #menu .pick-title { -webkit-text-stroke: 2px #14334a; text-shadow: 0 2px 0 #14334a; }
     }
     /* Phones: no keyboard hints, no local 2-player (one screen, one set of buttons) */
@@ -318,11 +327,31 @@
     #hud .fxrow { position: absolute; top: calc(66px + clamp(30px, 5vw, 48px) * 1.25); display: flex; gap: 6px; }
     #hud .fxrow.p1 { right: calc(50% + 8px); flex-direction: row-reverse; }
     #hud .fxrow.p2 { left: calc(50% + 8px); }
+    #hud .fxrow.mid { left: 50%; transform: translateX(-50%); }
     #hud .fxrow i { --p: 1; --c: #47c94f; position: relative; width: 38px; height: 38px; border-radius: 50%;
       background: conic-gradient(var(--c) calc(var(--p) * 360deg), rgba(20,51,74,.45) 0); animation: coinPop .25s both; }
     #hud .fxrow i.bad { --c: #e2445c; }
+    #hud .fxrow i.neutral { --c: #ffcc2e; }
     #hud .fxrow i span { position: absolute; inset: 4px; border-radius: 50%; background: #fff; display: flex;
       align-items: center; justify-content: center; font-size: 17px; font-style: normal; }
+    #hud .pause-btn { position: absolute; top: 12px; left: 12px; width: 48px; height: 48px; border: 0;
+      border-radius: 50%; background: rgba(255,255,255,.85); font-size: 20px; pointer-events: auto;
+      box-shadow: 0 3px 10px rgba(0,0,0,.15); }
+    #hud .pause-overlay { position: fixed; inset: 0; z-index: 35; display: flex; align-items: center; justify-content: center;
+      background: rgba(8,20,35,.65); pointer-events: auto; animation: fadeUp .2s both; }
+    #hud .pause-card { width: min(400px, 90vw); padding: 20px 22px; border-radius: 22px; text-align: center;
+      background: linear-gradient(180deg, #2f7fc0, #1d4f7a); border: 5px solid #fff;
+      box-shadow: 0 10px 0 rgba(0,0,0,.3); color: #fff; display: flex; flex-direction: column; gap: 12px; }
+    #hud .pause-card h2 { margin: 0 0 4px; font-size: clamp(28px, 6vh, 42px); font-weight: 900; color: #ffcc2e;
+      -webkit-text-stroke: 4px #14334a; paint-order: stroke fill; }
+    #hud .pause-card button { padding: 12px 20px; border: 0; border-radius: 14px; font-size: 18px; font-weight: 900; color: #fff;
+      background: #3fa9e0; box-shadow: 0 4px 0 #23789f; transition: transform .08s; }
+    #hud .pause-card button[data-act="resume"] { background: #6bbf4e; box-shadow: 0 4px 0 #43872c; }
+    #hud .pause-card button[data-act="menu"] { background: #8a96a3; box-shadow: 0 4px 0 #5d6873; }
+    #hud .pause-card button:active { transform: translateY(3px); }
+    #hud .pause-hints { margin: 4px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(8,20,35,.35);
+      font-size: 12px; font-weight: 700; line-height: 1.5; color: rgba(255,255,255,.9); }
+    .paused .touch-pad, .paused .touch-btn { display: none !important; }
     /* Super ready: pulsing badge over the player's head */
     #hud .ready { position: absolute; left: 0; top: 0; display: none; pointer-events: none; padding: 3px 10px;
       border-radius: 999px; background: linear-gradient(180deg, #fff6c2, #ffcc2e); color: #14334a; font-weight: 900;
@@ -356,16 +385,39 @@
     .touch-pad.right { right: 22px; bottom: 22px; display: flex; align-items: flex-end; gap: 14px; }
     .touch-btn.super { width: 84px; height: 84px; font-size: 15px; background: linear-gradient(135deg, #ffcc2e, #ff8a1f);
       animation: ready .5s ease-in-out infinite alternate; }
+    .touch-btn.dig { width: 78px; height: 78px; font-size: 16px; background: rgba(71,201,79,.75); }
     .touch-btn { width: 112px; height: 112px; border-radius: 50%; border: 4px solid rgba(255,255,255,.9);
       background: rgba(63,169,224,.55); color: #fff; font-size: 20px; font-weight: 900; touch-action: none;
       box-shadow: 0 4px 14px rgba(0,0,0,.2); transition: background .1s; }
     .touch-btn.smash { background: rgba(243,90,40,.75); }
     .touch-btn.on { transform: scale(.92); filter: brightness(1.2); }
+
+    /* Loading screen */
+    #loader { position: fixed; inset: 0; z-index: 100;
+      background: radial-gradient(circle at 50% 40%, #52b8f0, #1c5887);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+      transition: opacity .3s; }
+    #loader.done { opacity: 0; pointer-events: none; }
+    #loader h1 { margin: 0; font-size: clamp(40px, min(9vw, 15vh), 96px); color: #ffcc2e; line-height: .95; text-align: center;
+      font-weight: 900; -webkit-text-stroke: 4px #fff; paint-order: stroke fill;
+      text-shadow: 0 4px 0 rgba(0,0,0,.25), 0 6px 18px rgba(0,0,0,.25); }
+    #loader h1 span { display: block; color: #3fa9e0; }
+    #loader .load-bar { width: min(320px, 76vw); height: 22px; border-radius: 999px; padding: 3px;
+      background: rgba(20,51,74,.65); border: 3px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,.25); overflow: hidden; }
+    #loader .load-bar i { display: block; height: 100%; width: 0%; border-radius: 999px;
+      background: linear-gradient(90deg, #ffe27a, #ffbf1f); transition: width .12s ease-out; }
+    #loader .load-msg { margin: 0; color: #fff; font-weight: 900; font-size: 16px; letter-spacing: 1px;
+      text-shadow: 0 2px 4px rgba(0,0,0,.45); }
   </style>
 </head>
 <body>
   <div id="game"></div>
   <div id="rotate"><b>⟳</b>Turn your phone sideways</div>
+  <div id="loader">
+    <h1>BLOB<span>VOLLEY</span></h1>
+    <div class="load-bar"><i></i></div>
+    <p class="load-msg">Loading 0%</p>
+  </div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

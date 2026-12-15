@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { applySkin } from '../entities/skins.js';
-import { wearCostume } from '../entities/costumes.js';
+import { COSTUMES, wearCostume } from '../entities/costumes.js';
 
 // Live 3D showcase of the picked character on the pick screen: the blob sways,
 // bounces, and pops in when the pick changes. Own small renderer on `canvas`;
@@ -23,13 +23,14 @@ export class HeroView {
     rim.position.set(3, 2, -3);
     this.scene.add(key, rim);
     this.camera = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
-    this.camera.position.set(0, 0.6, 3.1);
-    this.camera.lookAt(0, 0.54, 0);
+    this.camera.position.set(0, 0.66, 3.55);
+    this.camera.lookAt(0, 0.58, 0);
     this.holder = new THREE.Group();
     this.scene.add(this.holder);
     this.t = 0;
     this.pop = 1;
     this.running = false;
+    this.isBack = false;
   }
 
   show(model, skin = 'none', costume = 'none') {
@@ -37,6 +38,7 @@ export class HeroView {
     this.model = model;
     this.skin = skin;
     this.costume = costume;
+    this.isBack = !!COSTUMES.find((c) => c.id === costume)?.back;
     this.holder.clear();
     if (!model) return;
     const m = model.clone();
@@ -83,7 +85,9 @@ export class HeroView {
     const bounce = Math.abs(Math.sin(this.t * 3.2));
     this.holder.scale.set(e * (1 + 0.04 * (1 - bounce)), e * (1 - 0.04 * (1 - bounce)), e);
     this.holder.position.y = bounce * 0.05;
-    this.holder.rotation.y = 0.35 + Math.sin(this.t * 0.9) * 0.55;
+    this.holder.rotation.y = this.isBack
+      ? 0.75 + Math.sin(this.t * 1.1) * 0.95
+      : 0.35 + Math.sin(this.t * 0.9) * 0.55;
     this.renderer.render(this.scene, this.camera);
   }
 }

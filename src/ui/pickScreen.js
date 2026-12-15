@@ -2,6 +2,7 @@ import { CONFIG } from '../config/config.js';
 import { HeroView } from './heroView.js';
 import { SKINS } from '../entities/skins.js';
 import { COSTUMES } from '../entities/costumes.js';
+import { SUPER_IDS } from '../core/supers.js';
 
 const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
 const BLOBS = CONFIG.blobs;
@@ -44,7 +45,14 @@ export class PickScreen {
         <div class="hero-tag"></div><canvas></canvas><div class="hero-q">?</div>
         <div class="wear">${Object.keys(WEAR).map((kind) => `
           <div class="skin-row" data-kind="${kind}"><button class="skin-step" data-step="-1">‹</button><button class="skin-label"></button><button class="skin-step" data-step="1">›</button></div>`).join('')}</div>
-        <div class="hero-name"></div><div class="hero-title"></div><div class="stats"></div><div class="hero-super"></div><button class="upgrade"></button>
+        <div class="hero-name"></div><div class="hero-title"></div><div class="stats"></div>
+        <div class="super-row">
+          <button class="super-step" data-super-step="-1">‹</button>
+          <span class="hero-super"></span>
+          <button class="super-step" data-super-step="1">›</button>
+        </div>
+        <div class="hero-super-desc"></div>
+        <button class="upgrade"></button>
       </div>`;
     this.el.innerHTML = `
       <h2 class="pick-title">CHOOSE YOUR BLOB</h2><div class="coins"></div>
@@ -63,6 +71,7 @@ export class PickScreen {
     parent.appendChild(this.el);
     this.heroes = { p1: this.el.querySelector('[data-slot="p1"]'), p2: this.el.querySelector('[data-slot="p2"]') };
     this.views = { p1: new HeroView(this.heroes.p1.querySelector('canvas')), p2: new HeroView(this.heroes.p2.querySelector('canvas')) };
+    this.customSuper = { p1: false, p2: false };
 
     this.el.addEventListener('click', (e) => {
       const b = e.target.closest('button, .hero');
@@ -71,6 +80,7 @@ export class PickScreen {
       const slot = b.closest('.hero')?.dataset.slot;
       const kind = b.closest('.skin-row')?.dataset.kind;
       if (b.dataset.step) this.stepWear(kind, slot, +b.dataset.step);
+      else if (b.dataset.superStep) this.stepSuper(slot, +b.dataset.superStep);
       else if (b.classList.contains('skin-label')) this.buyWear(kind, slot, b);
       else if (b.classList.contains('upgrade')) this.upgrade(b);
       else if (b.dataset.blob) this.pick(this.active, b.dataset.blob, true);
@@ -104,6 +114,7 @@ export class PickScreen {
   show(mode) {
     this.twoP = mode === '2p';
     this.active = 'p1';
+    this.customSuper = { p1: false, p2: false };
     if (this.twoP && this.setup.p1 === this.setup.p2) this.setup.p2 = BLOBS.find((b) => b.id !== this.setup.p1).id;
     this.el.classList.toggle('two', this.twoP);
     this.el.querySelector('.pick-title').textContent = this.twoP ? 'CHOOSE YOUR BLOBS' : 'CHOOSE YOUR BLOB';
@@ -124,8 +135,20 @@ export class PickScreen {
   pick(slot, id, byPointer) {
     const other = slot === 'p1' ? 'p2' : 'p1';
     if (this.twoP && this.setup[other] === id) return;
+    if (this.setup[slot] !== id && !this.customSuper[slot]) this.setup[slot === 'p1' ? 'super1' : 'super2'] = null;
     this.setup[slot] = id;
     if (byPointer && this.twoP) this.active = other;
+    this.refresh();
+  }
+
+  stepSuper(slot, step) {
+    const key = slot === 'p1' ? 'super1' : 'super2';
+    const blob = BLOBS.find((b) => b.id === this.setup[slot]);
+    const cur = this.setup[key] ?? blob.super;
+    const i = Math.max(0, SUPER_IDS.indexOf(cur));
+    this.setup[key] = SUPER_IDS[(i + step + SUPER_IDS.length) % SUPER_IDS.length];
+    this.customSuper[slot] = true;
+    this.sound?.('tick');
     this.refresh();
   }
 
@@ -140,7 +163,7 @@ export class PickScreen {
   buyWear(kind, slot, label) {
     const id = this.setup[WEAR[kind][slot]];
     if (this.profile.owns(id)) return;
-    if (this.profile.buy(id)) { this.onChange(); return; }
+    if (this.profile.buy(id)) { this.sound?.('powerup'); this.onChange(); return; }
     label.classList.remove('nope');
     void label.offsetWidth;
     label.classList.add('nope'); // not enough coins: shake
@@ -180,6 +203,8 @@ export class PickScreen {
         h.querySelector('.hero-title').textContent = 'A SURPRISE RIVAL';
         h.querySelector('.stats').innerHTML = '';
         h.querySelector('.hero-super').textContent = '';
+        h.querySelector('.hero-super-desc').textContent = '';
+        h.querySelector('.upgrade').hidden = true;
         continue;
       }
       const b = BLOBS.find((x) => x.id === s[slot]);
@@ -197,7 +222,10 @@ export class PickScreen {
       up.innerHTML = cost === null ? `LV ${lvl} · MAX ✔` : `LV ${lvl} <span>▲ UPGRADE</span> <b>${cost} 🪙</b>`;
       up.classList.toggle('afford', cost !== null && this.profile.coins >= cost);
       up.classList.toggle('max', cost === null);
-      h.querySelector('.hero-super').textContent = `★ ${CONFIG.supers[b.super].name}`;
+      const spId = s[slot === 'p1' ? 'super1' : 'super2'] ?? b.super;
+      const sp = CONFIG.supers[spId] ?? CONFIG.supers[b.super];
+      h.querySelector('.hero-super').textContent = `${sp.icon} ${sp.name}`;
+      h.querySelector('.hero-super-desc').textContent = sp.desc;
       const [skin, costume] = Object.keys(WEAR).map((kind) => this.refreshWear(h, kind, slot));
       this.views[slot].show(this.models[b.id], skin, costume);
     }

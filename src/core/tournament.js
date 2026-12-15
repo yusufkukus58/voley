@@ -40,7 +40,7 @@ export async function playRound(g) {
   });
   document.body.classList.remove('in-menu');
   g.intro = false;
-  g.controllers = [() => g.input.get(0), g.botController(1, level)];
+  g.controllers = [() => g.input.get(0, true), g.botController(1, level)];
   g.match.winScore = T.winScore;
   g.hud.setVisible(true);
   g.restart();

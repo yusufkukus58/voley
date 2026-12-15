@@ -3,7 +3,7 @@ import { CONFIG } from '../config/config.js';
 // The match setup the player picked (blob per side + arena), remembered between visits.
 // Stored as ids: { p1: 'blue', p2: 'orange', arena: 'day', powerups: true }.
 const KEY = 'blobVolleySetup';
-const DEFAULT = { p1: 'blue', p2: 'orange', arena: 'day', powerups: true, skin1: 'none', skin2: 'none', costume1: 'none', costume2: 'none' };
+const DEFAULT = { p1: 'blue', p2: 'orange', arena: 'day', powerups: true, skin1: 'none', skin2: 'none', costume1: 'none', costume2: 'none', super1: null, super2: null };
 
 export function loadSetup() {
   try {
@@ -14,7 +14,9 @@ export function loadSetup() {
 }
 
 export function saveSetup(setup) {
-  localStorage.setItem(KEY, JSON.stringify(setup));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(setup));
+  } catch { /* storage blocked or full */ }
 }
 
 export const blobById = (id) => CONFIG.blobs.find((b) => b.id === id) ?? CONFIG.blobs[0];
