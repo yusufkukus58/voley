@@ -1,4 +1,5 @@
 import { CONFIG } from '../config/config.js';
+import { LEGACY_SKINS } from '../entities/skins.js';
 
 // The match setup the player picked (blob per side + arena), remembered between visits.
 // Stored as ids: { p1: 'blue', p2: 'orange', arena: 'day', powerups: true }.
@@ -7,7 +8,9 @@ const DEFAULT = { p1: 'blue', p2: 'orange', arena: 'day', powerups: true, skin1:
 
 export function loadSetup() {
   try {
-    return { ...DEFAULT, ...JSON.parse(localStorage.getItem(KEY)) };
+    const s = { ...DEFAULT, ...JSON.parse(localStorage.getItem(KEY)) };
+    for (const k of ['skin1', 'skin2']) s[k] = LEGACY_SKINS[s[k]] ?? s[k];
+    return s;
   } catch {
     return { ...DEFAULT };
   }

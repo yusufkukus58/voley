@@ -1,5 +1,5 @@
 import { CONFIG } from '../config/config.js';
-import { SKINS } from '../entities/skins.js';
+import { SKINS, LEGACY_SKINS } from '../entities/skins.js';
 
 // Everything the player keeps between visits (localStorage): coins, bought skins,
 // level + XP, character upgrade levels, achievement counters and the daily gift.
@@ -15,7 +15,8 @@ export class Profile {
     let s = {};
     try { s = JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { /* fresh start */ }
     this.coins = s.coins ?? 0;
-    this.owned = new Set(s.owned ?? ['none']);
+    // Old paint skins become the costumes that replaced them.
+    this.owned = new Set((s.owned ?? ['none']).map((id) => LEGACY_SKINS[id] ?? id));
     this.level = s.level ?? 1;
     this.xp = s.xp ?? 0;
     this.blobLevels = s.blobLevels ?? {};

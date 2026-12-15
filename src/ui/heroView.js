@@ -12,7 +12,7 @@ export class HeroView {
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.scene = new THREE.Scene();
-    // Reflections for metal skins.
+    // Reflections for metal costume parts.
     this.scene.environment = new THREE.PMREMGenerator(this.renderer).fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environmentIntensity = 0.6;
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x9a8a70, 2.2));

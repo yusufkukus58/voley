@@ -1,88 +1,400 @@
 import * as THREE from 'three';
 
-// Character skins bought with coins. A skin swaps every mesh's material for a
-// new one; the model's texture is kept in grayscale so faces still show.
+// Costumes bought with coins: real 3D pieces (scarf, tuxedo, cape, tutu, wings,
+// jetpack...) built from simple shapes and fitted to each blob's body. The blob
+// keeps its own colors and accessory; the costume is added on top.
 export const SKINS = [
   { id: 'none', name: 'CLASSIC', price: 0 },
-  { id: 'gold', name: 'GOLD', price: 150 },
-  { id: 'chrome', name: 'CHROME', price: 250 },
-  { id: 'ice', name: 'ICE', price: 300 },
-  { id: 'lava', name: 'LAVA', price: 400 },
-  { id: 'rainbow', name: 'RAINBOW', price: 500 },
-  { id: 'galaxy', name: 'GALAXY', price: 700 },
+  { id: 'scarf', name: 'SCARF', price: 150 },
+  { id: 'tux', name: 'TUXEDO', price: 200 },
+  { id: 'hero', name: 'SUPERHERO', price: 250 },
+  { id: 'tutu', name: 'BALLERINA', price: 300 },
+  { id: 'angel', name: 'ANGEL', price: 400 },
+  { id: 'dragon', name: 'DRAGON', price: 550 },
+  { id: 'jetpack', name: 'JETPACK', price: 700 },
 ];
 
-const MATERIALS = {
-  gold: () => ({ color: 0xffc83d, metalness: 0.95, roughness: 0.25 }),
-  chrome: () => ({ color: 0xe8eef5, metalness: 1, roughness: 0.08 }),
-  ice: () => ({ color: 0xa8e6ff, metalness: 0.1, roughness: 0.05, transparent: true, opacity: 0.82, emissive: 0x1a6a96, emissiveIntensity: 0.35 }),
-  lava: () => ({ color: 0x3a0a02, metalness: 0.2, roughness: 0.6, emissive: 0xff3c00, emissiveIntensity: 0.5 }),
-  rainbow: () => ({ color: 0xff0000, metalness: 0.15, roughness: 0.3 }),
-  galaxy: () => ({ color: 0x40227f, metalness: 0.3, roughness: 0.35, emissive: 0xffffff, emissiveMap: starTexture(), emissiveIntensity: 1 }),
-};
+// Old paint skins → the costume that replaced them (keeps what players bought).
+export const LEGACY_SKINS = { gold: 'scarf', chrome: 'tux', ice: 'hero', lava: 'tutu', rainbow: 'angel', galaxy: 'jetpack' };
 
-// Put skin `id` on a model (a clone owned by the caller). Returns an
-// update(dt) for animated skins (lava pulse, rainbow), else null.
+// Put costume `id` on a model (a clone owned by the caller). Returns an
+// update(dt) for animated costumes (cape, wings, flames...), else null.
 export function applySkin(model, id) {
+  model.getObjectByName('costume')?.removeFromParent();
+  const make = COSTUMES[id];
+  if (!make) return null;
+  const prof = profile(model);
+  // Costume space: feet at y=0, top of the head at y=1, face toward +z.
+  const c = new THREE.Group();
+  c.name = 'costume';
+  c.position.set(prof.cx, prof.y0, prof.cz);
+  c.scale.setScalar(prof.h);
+  const update = make(c, prof);
+  c.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  model.add(c);
+  if (!update) return null;
+  let t = 0;
+  return (dt) => { t += dt; update(t, dt); };
+}
+
+// ---------------------------------------------------------------------------
+// Body shape, measured from the mesh in 40 height bands (cached per geometry):
+// front(y) / back(y) = z of the surface on the center line, side(y) = half width
+// without the arms. All in costume space.
+const BANDS = 40;
+const cache = new Map();
+
+function profile(model) {
+  model.updateMatrixWorld(true);
+  const inv = model.matrixWorld.clone().invert();
   const meshes = [];
-  model.traverse((o) => { if (o.isMesh) meshes.push(o); });
-  for (const m of meshes) {
-    m.userData.baseMaterial ??= m.material;
-    if (id === 'none' || !MATERIALS[id]) { m.material = m.userData.baseMaterial; continue; }
-    const mat = new THREE.MeshStandardMaterial({ ...MATERIALS[id](), map: m.userData.baseMaterial.map ?? null });
-    if (mat.map) grayMap(mat);
-    m.material = mat;
+  model.traverse((o) => { if (o.isMesh && o.name !== 'costume') meshes.push(o); });
+  const key = meshes.map((m) => m.geometry.uuid).join();
+  let pts = cache.get(key);
+  if (!pts) {
+    pts = [];
+    const v = new THREE.Vector3();
+    for (const m of meshes) {
+      const mat = inv.clone().multiply(m.matrixWorld);
+      const pos = m.geometry.attributes.position;
+      const step = Math.max(1, Math.floor(pos.count / 60000));
+      for (let i = 0; i < pos.count; i += step) pts.push(v.fromBufferAttribute(pos, i).applyMatrix4(mat).toArray());
+    }
+    cache.set(key, pts);
   }
-  if (id === 'lava') {
-    let t = 0;
-    return (dt) => {
-      t += dt;
-      for (const m of meshes) m.material.emissiveIntensity = 0.45 + 0.3 * Math.sin(t * 4);
-    };
+  const box = new THREE.Box3();
+  for (const p of pts) box.expandByPoint(new THREE.Vector3(...p));
+  const h = box.max.y - box.min.y;
+  const cx = (box.min.x + box.max.x) / 2;
+  const cz = (box.min.z + box.max.z) / 2;
+  const front = new Array(BANDS).fill(null);
+  const back = new Array(BANDS).fill(null);
+  const side = new Array(BANDS).fill(null);
+  for (const [px, py, pz] of pts) {
+    const x = (px - cx) / h, y = (py - box.min.y) / h, z = (pz - cz) / h;
+    const b = Math.min(BANDS - 1, Math.floor(y * BANDS));
+    if (Math.abs(x) < 0.05) {
+      if (front[b] === null || z > front[b]) front[b] = z;
+      if (back[b] === null || z < back[b]) back[b] = z;
+    }
+    if (Math.abs(z) < 0.05 && (side[b] === null || Math.abs(x) > side[b])) side[b] = Math.abs(x);
   }
-  if (id === 'rainbow') {
-    let t = 0;
-    return (dt) => {
-      t += dt;
-      for (const m of meshes) m.material.color.setHSL((t * 0.25) % 1, 0.85, 0.55);
-    };
-  }
-  return null;
-}
-
-// Use only the brightness of the texture (×1.6), so the skin color shows
-// through while eyes and mouth stay readable.
-function grayMap(mat) {
-  mat.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <map_fragment>',
-      `#ifdef USE_MAP
-        vec4 texelColor = texture2D(map, vMapUv);
-        float lum = dot(texelColor.rgb, vec3(0.299, 0.587, 0.114));
-        diffuseColor.rgb *= vec3(min(1.0, lum * 1.6));
-      #endif`,
-    );
+  const fill = (a, d) => {
+    for (let i = 0; i < BANDS; i++) if (a[i] === null) a[i] = a[i - 1] ?? a.find((x) => x !== null) ?? d;
   };
-  mat.customProgramCacheKey = () => 'grayMap';
+  fill(front, 0.38); fill(back, -0.38); fill(side, 0.42);
+  const at = (a) => (y) => {
+    const f = Math.min(BANDS - 1, Math.max(0, y * BANDS - 0.5));
+    const i = Math.floor(f), j = Math.min(BANDS - 1, i + 1);
+    return a[i] + (a[j] - a[i]) * (f - i);
+  };
+  const fr = at(front), bk = at(back);
+  // Body depth radius; the width follows it (arms would stretch the measured width).
+  const r = (y) => Math.max(fr(y), -bk(y));
+  const wide = Math.min(1.25, Math.max(1, side[Math.floor(BANDS * 0.2)] / r(0.2)));
+  return { h, cx, cz, y0: box.min.y, front: fr, back: bk, r, wide };
 }
 
-// Little star field painted on a canvas (galaxy glow).
-let stars = null;
-function starTexture() {
-  if (stars) return stars;
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d');
-  g.fillStyle = '#000';
-  g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 260; i++) {
-    const r = Math.random() < 0.1 ? 1.8 : 0.8;
-    g.fillStyle = ['#ffffff', '#9fd0ff', '#ffb3f0', '#fff0a0'][i % 4];
-    g.beginPath();
-    g.arc(Math.random() * 256, Math.random() * 256, r, 0, Math.PI * 2);
-    g.fill();
+// ---------------------------------------------------------------------------
+const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, ...extra });
+
+// A band of cloth around the body between heights y1 (top) and y2 (bottom).
+// out(y, k) is how far it stands off the body (k: 0 at the top, 1 at the
+// bottom); phi0..phi1 is the part of the circle covered (0 = front, PI = back).
+function wrap(prof, y1, y2, out, material, phi0 = 0, phi1 = Math.PI * 2, rows = 8, segs = 48) {
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= rows; i++) {
+    const k = i / rows, y = y1 + (y2 - y1) * k, o = out(y, k);
+    const fz = prof.front(y) + o, bz = -prof.back(y) + o, sx = prof.r(y) * prof.wide + o;
+    for (let j = 0; j <= segs; j++) {
+      const phi = phi0 + (phi1 - phi0) * (j / segs);
+      const c = Math.cos(phi);
+      pos.push(Math.sin(phi) * sx, y, c * (c > 0 ? fz : bz));
+      uv.push(j / segs, 1 - k);
+    }
   }
-  stars = new THREE.CanvasTexture(c);
-  stars.colorSpace = THREE.SRGBColorSpace;
-  return stars;
+  for (let i = 0; i < rows; i++) {
+    for (let j = 0; j < segs; j++) {
+      const a = i * (segs + 1) + j, b = a + segs + 1;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  material.side = THREE.DoubleSide;
+  return new THREE.Mesh(g, material);
 }
+
+// A flat shape (wing, star...) made thick.
+function slab(shape, depth, material) {
+  const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: depth / 2, bevelSize: depth / 2, bevelSegments: 2, curveSegments: 16 });
+  g.translate(0, 0, -depth / 2);
+  return new THREE.Mesh(g, material);
+}
+
+function stripes(a, b, n) {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 8;
+  const g = c.getContext('2d');
+  for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? b : a; g.fillRect((i * 128) / n, 0, 128 / n + 1, 8); }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  return t;
+}
+
+function star(r1, r2) {
+  const s = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? r2 : r1;
+    s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
+  }
+  return s;
+}
+
+// Point (x, y) on the front or back surface of the body.
+const onFront = (prof, x, y, out = 0) => new THREE.Vector3(x, y, prof.front(y) * Math.sqrt(Math.max(0, 1 - (x / (prof.r(y) * prof.wide)) ** 2)) + out);
+const onBack = (prof, x, y, out = 0) => new THREE.Vector3(x, y, prof.back(y) * Math.sqrt(Math.max(0, 1 - (x / (prof.r(y) * prof.wide)) ** 2)) - out);
+
+// ---------------------------------------------------------------------------
+const COSTUMES = {
+  // Striped knit scarf with a hanging end.
+  scarf(c, prof) {
+    const knit = stripes('#e8453c', '#fff4e0', 10);
+    const y = 0.5;
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(1, 0.06, 12, 48),
+      mat(0xffffff, { map: knit, roughness: 0.9 }),
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.scale.set(prof.r(y) * prof.wide + 0.03, prof.r(y) + 0.03, 1);
+    ring.position.y = y;
+    const endTex = stripes('#e8453c', '#fff4e0', 6);
+    endTex.rotation = Math.PI / 2;
+    endTex.center.set(0.5, 0.5);
+    const tail = new THREE.Group();
+    const p = onFront(prof, 0.14, y, 0.06);
+    tail.position.copy(p);
+    const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.26, 0.035), mat(0xffffff, { map: endTex, roughness: 0.9 }));
+    cloth.position.y = -0.13;
+    const fringe = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.03), mat(0xe8453c, { roughness: 1 }));
+    fringe.position.y = -0.27;
+    tail.add(cloth, fringe);
+    tail.rotation.set(-0.15, 0, 0.12);
+    c.add(ring, tail);
+    return (t) => { tail.rotation.z = 0.12 + Math.sin(t * 2.4) * 0.08; };
+  },
+
+  // Black tailcoat open at the front, white shirt, bow tie and buttons.
+  tux(c, prof) {
+    const black = () => mat(0x1d1f2b, { roughness: 0.45 });
+    const coat = wrap(prof, 0.52, 0.2, (y, k) => 0.014 + k * 0.02, black(), 0.75, Math.PI * 2 - 0.75);
+    // Two coat tails at the back.
+    const tails = [-1, 1].map((s) => wrap(prof, 0.22, 0.06, (y, k) => 0.035 + k * 0.035, black(), Math.PI + s * 0.04, Math.PI + s * 0.55, 4, 8));
+    const shirt = wrap(prof, 0.5, 0.2, () => 0.008, mat(0xf7f7f2, { roughness: 0.7 }), -0.78, 0.78);
+    const red = mat(0xd1263b, { roughness: 0.4 });
+    const bow = new THREE.Group();
+    bow.position.copy(onFront(prof, 0, 0.47, 0.035));
+    for (const s of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.1, 4), red);
+      wing.rotation.z = (s * Math.PI) / 2;
+      wing.position.x = -s * 0.05;
+      wing.scale.z = 0.5;
+      bow.add(wing);
+    }
+    bow.add(new THREE.Mesh(new THREE.SphereGeometry(0.025, 12, 8), red));
+    c.add(coat, ...tails, shirt, bow);
+    for (const y of [0.36, 0.25]) {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), mat(0x1d1f2b));
+      b.position.copy(onFront(prof, 0, y, 0.01));
+      c.add(b);
+    }
+    return null;
+  },
+
+  // Red cape that flutters, gold collar and a star on the chest.
+  hero(c, prof) {
+    const capeMat = mat(0xd8262f, { roughness: 0.5 });
+    const pivot = new THREE.Group();
+    pivot.position.set(0, 0.56, 0);
+    const cape = wrap(prof, 0.56, 0.03, (y, k) => 0.035 + k * k * 0.2, capeMat, Math.PI - 1.25, Math.PI + 1.25, 10);
+    cape.position.y = -0.56;
+    pivot.add(cape);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(1, 0.025, 8, 40), mat(0xffc531, { metalness: 0.6, roughness: 0.3 }));
+    collar.rotation.x = Math.PI / 2;
+    collar.scale.set(prof.r(0.53) * prof.wide + 0.02, prof.r(0.53) + 0.02, 1);
+    collar.position.y = 0.53;
+    const emblem = slab(star(0.09, 0.04), 0.02, mat(0xffc531, { metalness: 0.6, roughness: 0.3 }));
+    emblem.position.copy(onFront(prof, 0, 0.3, 0.012));
+    emblem.rotation.x = -0.15;
+    c.add(pivot, collar, emblem);
+    return (t) => {
+      pivot.rotation.x = -0.12 - Math.sin(t * 2.2) * 0.07;
+      pivot.rotation.z = Math.sin(t * 1.7) * 0.03;
+    };
+  },
+
+  // Pink layered tutu skirt and a bow.
+  tutu(c, prof) {
+    const layers = [[0.27, 0.15, 0xff8fc8], [0.24, 0.17, 0xffb3da], [0.21, 0.19, 0xffd1e8]];
+    const skirts = layers.map(([y, flare, color], i) => {
+      const m = wrap(prof, y, y - 0.07, (yy, k) => 0.01 + k * flare, mat(color, { roughness: 0.8 }), 0, Math.PI * 2, 3);
+      // Ruffle the hem.
+      const pos = m.geometry.attributes.position;
+      const v = new THREE.Vector3();
+      for (let j = 0; j < pos.count; j++) {
+        v.fromBufferAttribute(pos, j);
+        if (v.y < y - 0.05) {
+          const a = Math.atan2(v.x, v.z);
+          const s = 1 + 0.06 * Math.sin(a * 14 + i);
+          pos.setXYZ(j, v.x * s, v.y + 0.012 * Math.cos(a * 14 + i), v.z * s);
+        }
+      }
+      m.geometry.computeVertexNormals();
+      return m;
+    });
+    const waist = new THREE.Mesh(new THREE.TorusGeometry(1, 0.018, 8, 48), mat(0xff5aa8));
+    waist.rotation.x = Math.PI / 2;
+    waist.scale.set(prof.r(0.27) * prof.wide + 0.012, prof.r(0.27) + 0.012, 1);
+    waist.position.y = 0.27;
+    const bow = new THREE.Group();
+    bow.position.copy(onFront(prof, 0, 0.27, 0.025));
+    for (const s of [-1, 1]) {
+      const loop = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 8), mat(0xff5aa8));
+      loop.scale.set(1, 0.6, 0.4);
+      loop.position.x = s * 0.04;
+      bow.add(loop);
+    }
+    c.add(...skirts, waist, bow);
+    return (t) => skirts.forEach((s, i) => { s.rotation.y = Math.sin(t * 2 + i) * 0.05; });
+  },
+
+  // Feathered white wings and a floating golden halo.
+  angel(c, prof) {
+    const wingShape = new THREE.Shape();
+    wingShape.moveTo(0, 0);
+    wingShape.bezierCurveTo(0.1, 0.18, 0.3, 0.3, 0.46, 0.26);
+    wingShape.bezierCurveTo(0.42, 0.18, 0.4, 0.14, 0.42, 0.1);
+    wingShape.bezierCurveTo(0.34, 0.08, 0.36, 0.02, 0.38, -0.03);
+    wingShape.bezierCurveTo(0.28, -0.04, 0.28, -0.1, 0.3, -0.14);
+    wingShape.bezierCurveTo(0.18, -0.14, 0.08, -0.1, 0, 0);
+    const white = mat(0xffffff, { roughness: 0.7 });
+    const wings = [-1, 1].map((s) => {
+      const pivot = new THREE.Group();
+      pivot.position.copy(onBack(prof, s * 0.08, 0.48, 0.01));
+      const w = slab(wingShape, 0.025, white);
+      w.scale.set(s * 1.5, 1.5, 1);
+      pivot.add(w);
+      c.add(pivot);
+      return [pivot, s];
+    });
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.026, 10, 40), mat(0xffd54a, { emissive: 0xffb300, emissiveIntensity: 0.6, metalness: 0.5, roughness: 0.3 }));
+    halo.rotation.x = Math.PI / 2 - 0.15;
+    c.add(halo);
+    return (t) => {
+      for (const [p, s] of wings) p.rotation.y = s * (0.45 + Math.sin(t * 4) * 0.25);
+      halo.position.y = 1.14 + Math.sin(t * 2) * 0.02;
+    };
+  },
+
+  // Bat wings with a scalloped edge and a spiky tail.
+  dragon(c, prof) {
+    const wingShape = new THREE.Shape();
+    wingShape.moveTo(0, 0);
+    wingShape.lineTo(0.18, 0.22);
+    wingShape.lineTo(0.48, 0.3);
+    wingShape.quadraticCurveTo(0.42, 0.12, 0.46, -0.04);
+    wingShape.quadraticCurveTo(0.36, 0.02, 0.3, -0.1);
+    wingShape.quadraticCurveTo(0.22, -0.02, 0.14, -0.12);
+    wingShape.quadraticCurveTo(0.08, -0.04, 0, 0);
+    const skin = mat(0x2f8f4e, { roughness: 0.6 });
+    const bone = mat(0x1d5e32, { roughness: 0.6 });
+    const spike = mat(0xffc531, { roughness: 0.4 });
+    const wings = [-1, 1].map((s) => {
+      const pivot = new THREE.Group();
+      pivot.position.copy(onBack(prof, s * 0.08, 0.52, 0.01));
+      const w = slab(wingShape, 0.018, skin);
+      w.scale.set(s * 1.3, 1.3, 1);
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.011, 0.68, 6), bone);
+      arm.position.set(s * 0.31, 0.2, 0.014);
+      arm.rotation.z = -s * 1.2;
+      pivot.add(w, arm);
+      c.add(pivot);
+      return [pivot, s];
+    });
+    // Tail: shrinking segments from the lower back, curling up at the tip.
+    const tail = new THREE.Group();
+    tail.position.copy(onBack(prof, 0, 0.14, -0.02));
+    c.add(tail);
+    let parent = tail;
+    const segs = [];
+    for (let i = 0; i < 6; i++) {
+      const r = 0.065 - i * 0.009;
+      const seg = new THREE.Group();
+      if (i) seg.position.z = -0.075;
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), skin);
+      ball.scale.z = 1.3;
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(r * 0.5, r * 1.1, 6), spike);
+      sp.position.y = r * 0.9;
+      seg.add(ball, sp);
+      seg.rotation.x = i ? -0.28 : 0.35;
+      parent.add(seg);
+      parent = seg;
+      segs.push(seg);
+    }
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.08, 4), spike);
+    tip.rotation.x = -Math.PI / 2;
+    tip.position.z = -0.06;
+    parent.add(tip);
+    return (t) => {
+      for (const [p, s] of wings) p.rotation.y = s * (0.5 + Math.sin(t * 3) * 0.2);
+      segs.forEach((g, i) => { g.rotation.y = Math.sin(t * 3 - i * 0.6) * 0.18; });
+    };
+  },
+
+  // Silver jetpack on shoulder straps, with flickering flames.
+  jetpack(c, prof) {
+    const metal = mat(0xc9d2dc, { metalness: 0.8, roughness: 0.25 });
+    const dark = mat(0x3b4250, { metalness: 0.5, roughness: 0.4 });
+    const pack = new THREE.Group();
+    pack.position.copy(onBack(prof, 0, 0.42, 0.08));
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.26, 0.1), dark);
+    pack.add(box);
+    const flames = [];
+    for (const s of [-1, 1]) {
+      const tank = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.2, 6, 16), metal);
+      tank.position.set(s * 0.12, 0, -0.03);
+      const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.05, 16), dark);
+      nozzle.position.set(s * 0.12, -0.18, -0.03);
+      const fire = new THREE.Group();
+      fire.position.set(s * 0.12, -0.2, -0.03);
+      const outer = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.24, 12), new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.85 }));
+      const inner = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.14, 12), new THREE.MeshBasicMaterial({ color: 0xfff1a0 }));
+      outer.rotation.x = inner.rotation.x = Math.PI;
+      outer.position.y = -0.12;
+      inner.position.y = -0.07;
+      fire.add(outer, inner);
+      pack.add(tank, nozzle, fire);
+      flames.push(fire);
+    }
+    const light = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), new THREE.MeshBasicMaterial({ color: 0x47e06b }));
+    light.position.set(0, 0.07, -0.055);
+    pack.add(light);
+    c.add(pack);
+    // Belt around the chest with a buckle in front.
+    const belt = wrap(prof, 0.47, 0.42, () => 0.012, mat(0x3b4250, { roughness: 0.6 }), 0, Math.PI * 2, 2);
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.065, 0.02), metal);
+    buckle.position.copy(onFront(prof, 0, 0.445, 0.02));
+    c.add(belt, buckle);
+    return (t) => {
+      flames.forEach((f, i) => {
+        const k = 0.8 + 0.35 * Math.abs(Math.sin(t * 23 + i * 2.1)) + 0.15 * Math.sin(t * 41 + i);
+        f.scale.set(1, k, 1);
+      });
+      light.visible = Math.sin(t * 5) > -0.3;
+    };
+  },
+};
