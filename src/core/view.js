@@ -10,6 +10,8 @@ export function createView(container) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.06;
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -34,6 +36,7 @@ export function createView(container) {
   const lookY = (cam.viewTop + cam.viewBottom) / 2;
   const base = new THREE.Vector3();
   let shake = 0;
+  let zoom = 0;
 
   // Closest distance that keeps both the court width and the play height on screen.
   function resize() {
@@ -84,13 +87,17 @@ export function createView(container) {
     // Kick the camera; fades out on its own.
     shake(amount) { shake = Math.max(shake, amount); },
 
+    // Subtle zoom-in punch on Perfect Smashes & Super activations.
+    zoomPunch(amount = 1.2) { zoom = Math.max(zoom, amount); },
+
     render(dt) {
       perf.track(dt);
       shake *= Math.exp(-CONFIG.fx.shakeDecay * dt);
+      zoom *= Math.exp(-9 * dt);
       camera.position.set(
         base.x + (Math.random() - 0.5) * shake,
         base.y + (Math.random() - 0.5) * shake,
-        base.z,
+        base.z - zoom,
       );
       camera.lookAt(0, lookY, 0);
       renderer.render(scene, camera);

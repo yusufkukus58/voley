@@ -18,8 +18,21 @@ export const TYPES = {
   freeze: { icon: '❄️', label: 'FROZEN!', role: 'bad', good: false, slot: 'freeze', value: 1, time: PU.freezeTime },
   bigBall: { icon: '🏐', label: 'GIANT BALL!', role: 'neutral', good: false, slot: 'size', value: PU.bigBallScale },
   lowGrav: { icon: '🎈', label: 'FLOATY BALL!', role: 'neutral', good: false, slot: 'grav', value: PU.lowGravMul },
+  // Hero signature super status icons (not spawned in random bubbles)
+  laser: { icon: '🎯', label: 'LASER LOCK!', role: 'good', good: true, slot: 'laser', value: 1.25, bubble: false },
+  curve: { icon: '💣', label: 'CANNON CURVE!', role: 'good', good: true, slot: 'curve', value: 1.18, bubble: false },
+  zeroG: { icon: '🌙', label: 'ZERO-G!', role: 'good', good: true, slot: 'grav', value: 0.56, bubble: false },
+  shield: { icon: '👑', label: 'ROYAL SHIELD!', role: 'good', good: true, slot: 'shield', value: 1, bubble: false },
+  wall: { icon: '🛡️', label: 'IRON WALL!', role: 'good', good: true, slot: 'wall', value: 1, bubble: false },
+  focus: { icon: '🎯', label: 'FOCUS!', role: 'good', good: true, slot: 'focus', value: 1, bubble: false },
+  reach: { icon: '🙌', label: 'LONG ARMS!', role: 'good', good: true, slot: 'reach', value: 1.5, bubble: false },
+  knock: { icon: '🥊', label: 'KNOCKBACK!', role: 'good', good: true, slot: 'knock', value: 1, bubble: false },
+  burn: { icon: '🌋', label: 'BURN!', role: 'good', good: true, slot: 'burn', value: 1, bubble: false },
+  pierce: { icon: '🗡️', label: 'PIERCE!', role: 'good', good: true, slot: 'pierce', value: 1, bubble: false },
+  decoy: { icon: '👥', label: 'SPLIT!', role: 'good', good: true, slot: 'decoy', value: 1, bubble: false },
+  slip: { icon: '🧊', label: 'SLIPPERY!', role: 'bad', good: false, slot: 'slip', value: 1, bubble: false },
 };
-const KINDS = Object.keys(TYPES);
+const KINDS = Object.keys(TYPES).filter((k) => TYPES[k].bubble !== false);
 export const GOOD_COLOR = 0x47c94f;
 export const BAD_COLOR = 0xe2445c;
 export const NEUTRAL_COLOR = 0xffcc2e;
@@ -122,7 +135,7 @@ export class PowerUps {
       ball.addEffect(T.slot, it.kind, T.value, dur);
     } else {
       target = collector;
-      collector.addEffect(T.slot, it.kind, T.value, dur);
+      collector.addEffect(T.slot, it.kind, T.value, T.good ? dur * (1 + collector.mod('bubble')) : dur);
       if (it.kind === 'freeze') collector.vx = 0;
     }
     this.remove();

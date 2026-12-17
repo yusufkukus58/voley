@@ -1,25 +1,24 @@
 import { CONFIG } from '../config/config.js';
 import { HeroView } from './heroView.js';
-import { SKINS } from '../entities/skins.js';
-import { COSTUMES } from '../entities/costumes.js';
-import { SUPER_IDS } from '../core/supers.js';
+import { BALL_SKINS } from '../entities/ballSkins.js';
+import { AURAS } from '../entities/auras.js';
+import { superOf } from '../core/supers.js';
+import { arenaThumb } from '../entities/court.js';
+import { coinSvg } from './icons.js';
+import { showKit } from './kitPanel.js';
+import { KIT_RULES } from '../config/powers.js';
+import { L, rarityName, arenaName, blobName, blobTitle, superName, superDesc, ballName, auraName } from '../core/i18n.js';
 
 const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
 const BLOBS = CONFIG.blobs;
-const COLS = 3;
-// What a character can wear, each browsed with its own ‹ › row. Setup keys per slot.
-const WEAR = {
-  skin: { items: SKINS, p1: 'skin1', p2: 'skin2' },
-  costume: { items: COSTUMES, p1: 'costume1', p2: 'costume2' },
-};
-const STAT_NAMES = [['speed', 'SPEED'], ['jump', 'JUMP'], ['power', 'POWER']];
-// Grid moves per key, for P1 and P2 (both used by P1 against a bot).
+const RARITIES = CONFIG.rarities;
+const COLS = 5;
+const getStatNames = () => [['speed', L('HIZ', 'SPEED')], ['jump', L('ZIPLAMA', 'JUMP')], ['power', L('GÜÇ', 'POWER')]];
 const KEYS = {
   p1: { KeyA: -1, KeyD: 1, KeyW: -COLS, KeyS: COLS },
   p2: { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLS, ArrowDown: COLS },
 };
 
-// Stat pips: base ones gold, upgrade bonus green (half pip for .5), at least 5 slots.
 function pips(base, bonus) {
   const total = base + bonus;
   let html = '';
@@ -29,98 +28,155 @@ function pips(base, bonus) {
   return html;
 }
 
-// Character + arena pick: a big live 3D showcase with stats for each player,
-// a 3×2 grid of cards between them, arenas and options below.
-// Mouse/touch: a card goes to the highlighted player (in 2P it then passes to the other).
+// Spacious 20-Hero Pick Screen (5×4 rarity grid, live 3D Podium + spinning 3D Ball preview,
+// hides unused Rival box in 1P/2v2/Tournament, 8 themed arenas, 8 3D balls, card progress on cards).
 export class PickScreen {
-  // setup: see core/setup.js, changed in place. onChange(): picks changed.
-  // profile: coins and bought skins / costumes (Profile).
-  constructor(parent, { portraits, models, setup, profile, onChange, onBack, onPlay, sound }) {
-    Object.assign(this, { portraits, models, setup, profile, onChange, onPlay, sound });
+  constructor(parent, { portraits, models, allModels, setup, profile, onChange, onBack, onPlay, sound }) {
+    Object.assign(this, { portraits, models, allModels: allModels ?? {}, setup, profile, onChange, onPlay, sound });
     profile.onChange(() => this.visible && this.refresh());
     this.el = document.createElement('div');
     this.el.className = 'screen pick-screen hidden';
     const hero = (slot) => `
       <div class="hero" data-slot="${slot}">
-        <div class="hero-tag"></div><canvas></canvas><div class="hero-q">?</div>
-        <div class="wear">${Object.keys(WEAR).map((kind) => `
-          <div class="skin-row" data-kind="${kind}"><button class="skin-step" data-step="-1">‹</button><button class="skin-label"></button><button class="skin-step" data-step="1">›</button></div>`).join('')}</div>
-        <div class="hero-name"></div><div class="hero-title"></div><div class="stats"></div>
-        <div class="super-row">
-          <button class="super-step" data-super-step="-1">‹</button>
-          <span class="hero-super"></span>
-          <button class="super-step" data-super-step="1">›</button>
+        <div class="hero-tag"></div><div class="hero-rar"></div><canvas></canvas>
+        <div class="wear">
+          <div class="skin-row">
+            <button class="skin-step" data-aura-step="-1">‹</button>
+            <button class="skin-label aura-label"></button>
+            <button class="skin-step" data-aura-step="1">›</button>
+          </div>
         </div>
+        <div class="hero-name"></div><div class="hero-title"></div><div class="hero-pwr"></div><div class="stats"></div>
+        <div class="hero-super"></div>
         <div class="hero-super-desc"></div>
-        <button class="upgrade"></button>
+        <div class="hero-btns"><button class="kit">🌟 ${L('GÜÇLER', 'POWERS')}</button><button class="upgrade"></button></div>
       </div>`;
+
     this.el.innerHTML = `
-      <h2 class="pick-title">CHOOSE YOUR BLOB</h2><div class="coins"></div>
+      <h2 class="pick-title">${L('KAHRAMANINI SEÇ', 'CHOOSE YOUR HERO')}</h2><div class="coins"></div>
       <div class="pick-main">${hero('p1')}
-        <div class="grid">${BLOBS.map((b) => `
-          <button class="card" data-blob="${b.id}" style="--c:${hex(b.color)}">
-            <img src="${portraits[b.id] ?? ''}" alt=""><span>${b.name}</span>
-            <i class="badge b1">P1</i><i class="badge b2">P2</i></button>`).join('')}</div>
+        <div class="grid">${BLOBS.map((b) => {
+          const rar = RARITIES[b.rarity] ?? RARITIES.common;
+          return `
+            <button class="card rar-${b.rarity}" data-blob="${b.id}" style="--c:${hex(b.color)};--rc:${rar.color}">
+              <em class="card-lv"></em>
+              <img src="${portraits[b.id] ?? ''}" alt="">
+              <span>${blobName(b)}</span>
+              <div class="card-prog"><i></i></div>
+              <i class="lock-tag">🔒</i><i class="up-dot">▲</i>
+              <i class="badge b1">O1</i><i class="badge b2">O2</i>
+            </button>`;
+        }).join('')}</div>
         ${hero('p2')}</div>
       <div class="pick-bottom">
         <div class="arenas">${CONFIG.arenas.map((a) => `
-          <button class="arena" data-arena="${a.id}" style="background-image:url(${a.texture})"><span>${a.name}</span></button>`).join('')}</div>
-        <button class="toggle"></button>
-        <button class="back">BACK</button><button class="play">PLAY ▶</button>
+          <button class="arena" data-arena="${a.id}" style="background-image:url(${arenaThumb(a)})">
+            ${a.coinMul > 1 ? `<em class="arena-mul">×${a.coinMul}</em>` : ''}<span>${arenaName(a.id, a.name)}</span>
+          </button>`).join('')}</div>
+        <div class="pick-opts">
+          <div class="ball-pick">
+            <button class="ball-step" data-ball-step="-1">‹</button>
+            <button class="ball-label"></button>
+            <button class="ball-step" data-ball-step="1">›</button>
+          </div>
+          <button class="rule-toggle"></button>
+          <button class="toggle"></button>
+          <button class="back">${L('GERİ', 'BACK')}</button><button class="play">${L('OYNA ▶', 'PLAY ▶')}</button>
+        </div>
       </div>`;
     parent.appendChild(this.el);
     this.heroes = { p1: this.el.querySelector('[data-slot="p1"]'), p2: this.el.querySelector('[data-slot="p2"]') };
-    this.views = { p1: new HeroView(this.heroes.p1.querySelector('canvas')), p2: new HeroView(this.heroes.p2.querySelector('canvas')) };
-    this.customSuper = { p1: false, p2: false };
+    this.views = {
+      p1: new HeroView(this.heroes.p1.querySelector('canvas'), { podium: true }),
+      p2: new HeroView(this.heroes.p2.querySelector('canvas'), { podium: true }),
+    };
+    this.syncModels(this.allModels);
 
     this.el.addEventListener('click', (e) => {
       const b = e.target.closest('button, .hero');
       if (!b) return;
       b.blur?.();
       const slot = b.closest('.hero')?.dataset.slot;
-      const kind = b.closest('.skin-row')?.dataset.kind;
-      if (b.dataset.step) this.stepWear(kind, slot, +b.dataset.step);
-      else if (b.dataset.superStep) this.stepSuper(slot, +b.dataset.superStep);
-      else if (b.classList.contains('skin-label')) this.buyWear(kind, slot, b);
-      else if (b.classList.contains('upgrade')) this.upgrade(b);
+      if (b.dataset.ballStep) this.stepBall(+b.dataset.ballStep);
+      else if (b.dataset.auraStep) this.stepAura(slot, +b.dataset.auraStep);
+      else if (b.classList.contains('aura-label')) this.buyAura(slot, b);
+      else if (b.classList.contains('ball-label')) this.buyBall(b);
+      else if (b.classList.contains('kit')) {
+        const blob = BLOBS.find((x) => x.id === this.setup[slot]);
+        this.sound?.('whoosh');
+        showKit(document.body, this.profile, blob, this.portraits[blob.id], (n) => this.sound?.(n));
+      } else if (b.classList.contains('upgrade')) this.upgradeOrUnlock(slot, b);
       else if (b.dataset.blob) this.pick(this.active, b.dataset.blob, true);
-      else if (b.dataset.arena) { setup.arena = b.dataset.arena; this.refresh(); }
+      else if (b.dataset.arena) { setup.arena = b.dataset.arena; this.sound?.('tick'); this.refresh(); }
       else if (b.classList.contains('hero') && this.twoP) { this.active = b.dataset.slot; this.refresh(); }
-      else if (b.classList.contains('toggle')) { setup.powerups = !setup.powerups; this.refresh(); }
+      else if (b.classList.contains('rule-toggle')) { setup.rule = (setup.rule ?? 'time') === 'time' ? 'points' : 'time'; this.sound?.('tick'); this.refresh(); }
+      else if (b.classList.contains('toggle')) { setup.powerups = !setup.powerups; this.sound?.('tick'); this.refresh(); }
       else if (b.classList.contains('back')) onBack();
-      else if (b.classList.contains('play')) onPlay();
+      else if (b.classList.contains('play')) this.tryPlay(b);
     });
     addEventListener('keydown', (e) => this.onKey(e, onBack));
   }
 
   get visible() { return !this.el.classList.contains('hidden') && !this.el.closest('.hidden'); }
 
+  syncModels(all) {
+    this.allModels = all;
+    if (all.podium) {
+      this.views.p1.setPodium(all.podium);
+      this.views.p2.setPodium(all.podium);
+    }
+    if (this.visible) this.refresh();
+  }
+
+  updatePortraits(extra) {
+    for (const [id, src] of Object.entries(extra)) {
+      if (!src) continue;
+      this.portraits[id] = src;
+      const img = this.el.querySelector(`.card[data-blob="${id}"] img`);
+      if (img) img.src = src;
+    }
+    if (this.visible) this.refresh();
+  }
+
   onKey(e, onBack) {
-    if (!this.visible) return;
-    if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); this.onPlay(); return; }
+    if (!this.visible || document.querySelector('.panel-wrap')) return;
+    if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); this.tryPlay(this.el.querySelector('.play')); return; }
     if (e.code === 'Escape') { onBack(); return; }
     for (const slot of ['p1', 'p2']) {
       const step = KEYS[slot][e.code];
       if (step === undefined) continue;
       const who = this.twoP ? slot : 'p1';
       let i = BLOBS.findIndex((b) => b.id === this.setup[who]);
-      // Skip the blob the other player holds.
       do i = (i + step + BLOBS.length) % BLOBS.length;
       while (this.twoP && BLOBS[i].id === this.setup[who === 'p1' ? 'p2' : 'p1']);
       this.pick(who, BLOBS[i].id, false);
     }
   }
 
+  tryPlay(btn) {
+    if (!this.profile.hasBlob(this.setup.p1) || (this.twoP && !this.profile.hasBlob(this.setup.p2))) {
+      shake(btn);
+      return;
+    }
+    this.onPlay();
+  }
+
   show(mode) {
+    this.mode = mode;
     this.twoP = mode === '2p';
     this.active = 'p1';
-    this.customSuper = { p1: false, p2: false };
-    if (this.twoP && this.setup.p1 === this.setup.p2) this.setup.p2 = BLOBS.find((b) => b.id !== this.setup.p1).id;
+    if (!this.profile.hasBlob(this.setup.p1)) this.setup.p1 = BLOBS[0].id;
+    if (this.twoP && (!this.profile.hasBlob(this.setup.p2) || this.setup.p1 === this.setup.p2)) {
+      this.setup.p2 = BLOBS.find((b) => b.id !== this.setup.p1 && this.profile.hasBlob(b.id))?.id ?? BLOBS[1].id;
+    }
     this.el.classList.toggle('two', this.twoP);
-    this.el.querySelector('.pick-title').textContent = this.twoP ? 'CHOOSE YOUR BLOBS' : 'CHOOSE YOUR BLOB';
+    this.el.querySelector('.pick-title').textContent = mode === '2v2'
+      ? L('2v2 TAKIM · KAHRAMANINI SEÇ', '2v2 TEAM · CHOOSE YOUR HERO')
+      : this.twoP ? L('KAHRAMANLARINIZI SEÇİN', 'CHOOSE YOUR HEROES') : L('KAHRAMANINI SEÇ', 'CHOOSE YOUR HERO');
     this.el.classList.remove('hidden');
     this.views.p1.start();
     if (this.twoP) this.views.p2.start();
+    else this.views.p2.stop();
     this.refresh();
   }
 
@@ -130,113 +186,164 @@ export class PickScreen {
     this.views.p2.stop();
   }
 
-  // slot gets blob id (refused if the other 2P player has it). byPointer: in 2P
-  // the next tap goes to the other player.
   pick(slot, id, byPointer) {
     const other = slot === 'p1' ? 'p2' : 'p1';
     if (this.twoP && this.setup[other] === id) return;
-    if (this.setup[slot] !== id && !this.customSuper[slot]) this.setup[slot === 'p1' ? 'super1' : 'super2'] = null;
     this.setup[slot] = id;
     if (byPointer && this.twoP) this.active = other;
-    this.refresh();
-  }
-
-  stepSuper(slot, step) {
-    const key = slot === 'p1' ? 'super1' : 'super2';
-    const blob = BLOBS.find((b) => b.id === this.setup[slot]);
-    const cur = this.setup[key] ?? blob.super;
-    const i = Math.max(0, SUPER_IDS.indexOf(cur));
-    this.setup[key] = SUPER_IDS[(i + step + SUPER_IDS.length) % SUPER_IDS.length];
-    this.customSuper[slot] = true;
     this.sound?.('tick');
     this.refresh();
   }
 
-  // Browse skins or costumes (locked ones preview too; they are bought from the label).
-  stepWear(kind, slot, step) {
-    const { items, [slot]: key } = WEAR[kind];
-    const i = items.findIndex((k) => k.id === this.setup[key]);
-    this.setup[key] = items[(Math.max(0, i) + step + items.length) % items.length].id;
+  stepAura(slot, step) {
+    const key = slot === 'p1' ? 'aura1' : 'aura2';
+    const i = AURAS.findIndex((a) => a.id === this.setup[key]);
+    this.setup[key] = AURAS[(Math.max(0, i) + step + AURAS.length) % AURAS.length].id;
+    this.sound?.('tick');
     this.refresh();
   }
 
-  buyWear(kind, slot, label) {
-    const id = this.setup[WEAR[kind][slot]];
+  buyAura(slot, label) {
+    const id = this.setup[slot === 'p1' ? 'aura1' : 'aura2'] ?? 'none';
     if (this.profile.owns(id)) return;
     if (this.profile.buy(id)) { this.sound?.('powerup'); this.onChange(); return; }
-    label.classList.remove('nope');
-    void label.offsetWidth;
-    label.classList.add('nope'); // not enough coins: shake
+    shake(label);
   }
 
-  // Spend coins on the next level of player 1's blob (shakes if too poor).
-  upgrade(btn) {
-    if (this.profile.upgrade(this.setup.p1)) { this.sound?.('powerup'); return; }
-    btn.classList.remove('nope');
-    void btn.offsetWidth;
-    btn.classList.add('nope');
+  stepBall(step) {
+    const i = BALL_SKINS.findIndex((b) => b.id === this.setup.ball);
+    this.setup.ball = BALL_SKINS[(Math.max(0, i) + step + BALL_SKINS.length) % BALL_SKINS.length].id;
+    this.sound?.('tick');
+    this.refresh();
   }
 
-  // One ‹ name › row: the item's name, or its price while locked. Returns the item's id.
-  refreshWear(h, kind, slot) {
-    const { items, [slot]: key } = WEAR[kind];
-    const item = items.find((k) => k.id === this.setup[key]) ?? items[0];
-    const owned = this.profile.owns(item.id);
-    const label = h.querySelector(`[data-kind="${kind}"] .skin-label`);
-    label.innerHTML = owned ? item.name : `🔒 ${item.name} <b>${item.price} 🪙</b>`;
-    label.classList.toggle('locked', !owned);
-    label.classList.toggle('afford', !owned && this.profile.coins >= item.price);
-    return item.id;
+  buyBall(label) {
+    const id = this.setup.ball ?? 'none';
+    if (this.profile.owns(id)) return;
+    if (this.profile.buy(id)) { this.sound?.('powerup'); this.onChange(); return; }
+    shake(label);
+  }
+
+  upgradeOrUnlock(slot, btn) {
+    const id = this.setup[slot];
+    if (!this.profile.hasBlob(id)) {
+      if (this.profile.unlockBlob(id)) { this.sound?.('win'); this.refresh(); return; }
+      shake(btn);
+      return;
+    }
+    if (this.profile.upgrade(id)) { this.sound?.('powerup'); return; }
+    shake(btn);
   }
 
   refresh() {
     const s = this.setup;
+    const ball = BALL_SKINS.find((x) => x.id === s.ball) ?? BALL_SKINS[0];
+    const ballModel = this.allModels[ball.model] ?? this.allModels.ball;
+
     for (const slot of ['p1', 'p2']) {
       const h = this.heroes[slot];
-      const rival = slot === 'p2' && !this.twoP;
-      h.classList.toggle('rival', rival);
+      const hideRival = slot === 'p2' && !this.twoP;
+      h.classList.toggle('hidden', hideRival);
+      if (hideRival) continue;
+
       h.classList.toggle('active', this.twoP && this.active === slot);
-      h.querySelector('.hero-tag').textContent = this.twoP ? `PLAYER ${slot[1]}` : rival ? 'RIVAL' : 'YOU';
-      if (rival) {
-        h.style.setProperty('--c', '#33475b');
-        h.querySelector('.hero-name').textContent = 'RANDOM';
-        h.querySelector('.hero-title').textContent = 'A SURPRISE RIVAL';
-        h.querySelector('.stats').innerHTML = '';
-        h.querySelector('.hero-super').textContent = '';
-        h.querySelector('.hero-super-desc').textContent = '';
-        h.querySelector('.upgrade').hidden = true;
-        continue;
-      }
-      const b = BLOBS.find((x) => x.id === s[slot]);
+      h.querySelector('.hero-tag').textContent = this.twoP
+        ? L(`${slot[1]}. OYUNCU`, `PLAYER ${slot[1]}`)
+        : (this.mode === '2v2' ? L('KAPTAN', 'CAPTAIN') : L('SEN', 'YOU'));
+
+      const b = BLOBS.find((x) => x.id === s[slot]) ?? BLOBS[0];
+      const rar = RARITIES[b.rarity] ?? RARITIES.common;
+      const unlocked = this.profile.hasBlob(b.id);
       h.style.setProperty('--c', hex(b.color));
-      h.querySelector('.hero-name').textContent = b.name;
-      h.querySelector('.hero-title').textContent = b.title;
-      // Upgrades (vs bots only) show as green pips after the base ones.
-      const lvl = this.twoP ? 1 : this.profile.blobLevel(b.id);
+      const rarEl = h.querySelector('.hero-rar');
+      rarEl.textContent = rarityName(b.rarity, rar.name);
+      rarEl.style.background = rar.color;
+      h.querySelector('.hero-name').textContent = blobName(b);
+      h.querySelector('.hero-title').textContent = blobTitle(b);
+
+      const lvl = this.twoP ? KIT_RULES.twoPlayerLevel : this.profile.blobLevel(b.id);
       const bonus = (lvl - 1) * CONFIG.upgrades.statBonus;
-      h.querySelector('.stats').innerHTML = STAT_NAMES.map(([k, label]) => `
+      const pwr = (b.stats.speed + b.stats.jump + b.stats.power + bonus * 3).toFixed(1);
+      h.querySelector('.hero-pwr').textContent = `⚡ ${L('TOPLAM', 'TOTAL')} ${pwr}`;
+      h.querySelector('.stats').innerHTML = getStatNames().map(([k, label]) => `
         <div class="stat"><span>${label}</span><b>${pips(b.stats[k], bonus)}</b></div>`).join('');
+
       const up = h.querySelector('.upgrade');
-      up.hidden = slot === 'p2' || this.twoP;
-      const cost = this.profile.upgradeCost(b.id);
-      up.innerHTML = cost === null ? `LV ${lvl} · MAX ✔` : `LV ${lvl} <span>▲ UPGRADE</span> <b>${cost} 🪙</b>`;
-      up.classList.toggle('afford', cost !== null && this.profile.coins >= cost);
-      up.classList.toggle('max', cost === null);
-      const spId = s[slot === 'p1' ? 'super1' : 'super2'] ?? b.super;
-      const sp = CONFIG.supers[spId] ?? CONFIG.supers[b.super];
-      h.querySelector('.hero-super').textContent = `${sp.icon} ${sp.name}`;
-      h.querySelector('.hero-super-desc').textContent = sp.desc;
-      const [skin, costume] = Object.keys(WEAR).map((kind) => this.refreshWear(h, kind, slot));
-      this.views[slot].show(this.models[b.id], skin, costume);
+      if (!unlocked) {
+        up.hidden = false;
+        up.innerHTML = `🔓 ${L('AÇ', 'UNLOCK')} <b>${b.price}</b> ${coinSvg(14)}`;
+        up.classList.toggle('afford', this.profile.coins >= b.price);
+        up.classList.remove('max');
+      } else {
+        up.hidden = slot === 'p2' || this.twoP;
+        const cost = this.profile.upgradePrice(b.id);
+        const ready = this.profile.canUpgrade(b.id);
+        up.innerHTML = cost === null
+          ? `${L('SV', 'LV')} ${lvl} ✔`
+          : `${L('SV', 'LV')} ${lvl} <span>▲</span> ${lvl + 1} · <b>${cost}</b> ${coinSvg(13)}`;
+        up.classList.toggle('afford', ready);
+        up.classList.toggle('max', cost === null);
+      }
+
+      const aKey = slot === 'p1' ? 'aura1' : 'aura2';
+      const aura = AURAS.find((x) => x.id === s[aKey]) ?? AURAS[0];
+      const aOwned = this.profile.owns(aura.id);
+      const al = h.querySelector('.aura-label');
+      const aNm = auraName(aura);
+      al.innerHTML = aOwned ? aNm : `🔒 ${aNm} <b>${aura.price}</b> ${coinSvg(13)}`;
+      al.classList.toggle('locked', !aOwned);
+      al.classList.toggle('afford', !aOwned && this.profile.coins >= aura.price);
+
+      const sp = superOf(b);
+      h.querySelector('.hero-super').textContent = `${sp.icon} ${superName(b.super, sp.name)}`;
+      h.querySelector('.hero-super-desc').textContent = superDesc(b.super, sp.desc);
+      this.views[slot].show(this.models[b.id], aura.id);
+      this.views[slot].setBall(slot === 'p1' ? ballModel : null);
     }
+
+    const ballOwned = this.profile.owns(ball.id);
+    const bl = this.el.querySelector('.ball-label');
+    const bNm = ballName(ball);
+    bl.innerHTML = ballOwned ? bNm : `🔒 ${bNm} <b>${ball.price}</b> ${coinSvg(14)}`;
+    bl.classList.toggle('locked', !ballOwned);
+    bl.classList.toggle('afford', !ballOwned && this.profile.coins >= ball.price);
+
     this.el.querySelectorAll('.card').forEach((c) => {
-      c.classList.toggle('p1', s.p1 === c.dataset.blob);
-      c.classList.toggle('p2', this.twoP && s.p2 === c.dataset.blob);
+      const id = c.dataset.blob;
+      const locked = !this.profile.hasBlob(id);
+      const lvl = this.profile.blobLevel(id);
+      const need = this.profile.upgradeCards(id);
+      const have = this.profile.blobCards(id);
+      const pct = locked ? 0 : need === null ? 100 : Math.min(100, Math.round((have / need) * 100));
+      c.classList.toggle('locked', locked);
+      c.classList.toggle('can-up', !locked && this.profile.canUpgrade(id));
+      c.classList.toggle('p1', s.p1 === id);
+      c.classList.toggle('p2', this.twoP && s.p2 === id);
+      c.querySelector('.card-lv').textContent = locked ? '' : `${L('SV', 'LV')}${lvl}`;
+      c.querySelector('.card-prog i').style.width = `${pct}%`;
     });
-    this.el.querySelector('.coins').textContent = `🪙 ${this.profile.coins}`;
+
+    const playBtn = this.el.querySelector('.play');
+    const playable = this.profile.hasBlob(s.p1) && (!this.twoP || this.profile.hasBlob(s.p2));
+    playBtn.textContent = playable ? L('OYNA ▶', 'PLAY ▶') : L('🔒 KİLİTLİ', '🔒 LOCKED');
+    playBtn.classList.toggle('locked', !playable);
+
+    this.el.querySelector('.rule-toggle').hidden = this.mode === 'tower'; // the Tower has its own clock
+    const timed = (s.rule ?? 'time') === 'time';
+    const rt = this.el.querySelector('.rule-toggle');
+    rt.innerHTML = timed ? `⏱ <b>${CONFIG.rules.matchTime}${L('sn', 's')}</b>` : `🏐 <b>${CONFIG.rules.winScore} ${L('SAYI', 'PTS')}</b>`;
+
+    this.el.querySelector('.coins').innerHTML = `${coinSvg(20)} ${this.profile.coins}`;
     this.el.querySelectorAll('.arena').forEach((a) => a.classList.toggle('on', a.dataset.arena === s.arena));
-    this.el.querySelector('.toggle').innerHTML = `POWER-UPS <b>${s.powerups ? 'ON' : 'OFF'}</b>`;
+    this.el.querySelector('.toggle').innerHTML = `${L('GÜÇ BALONU', 'POWER-UPS')} <b>${s.powerups ? L('AÇIK', 'ON') : L('KAPALI', 'OFF')}</b>`;
     this.el.querySelector('.toggle').classList.toggle('off', !s.powerups);
     this.onChange();
   }
+}
+
+function shake(el) {
+  if (!el) return;
+  el.classList.remove('nope');
+  void el.offsetWidth;
+  el.classList.add('nope');
 }

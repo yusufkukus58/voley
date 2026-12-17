@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { CONFIG } from '../config/config.js';
 
 const C = CONFIG.colors;
-const FIRE = [0xff4d1a, 0xff8a1f, 0xffc23b];
 const RING_TIME = 0.28;
 
 // Tiny particle system: one instanced mesh, particles shrink away over their life.
@@ -46,8 +45,8 @@ export class Effects {
   }
 
   // Bright star burst at a smash contact.
-  sparks(x, y) {
-    this.burst(x, y, { count: 26, color: C.spark, speed: 9, up: 0, size: 0.16, life: 0.4, gravity: -8 });
+  sparks(x, y, color = C.spark) {
+    this.burst(x, y, { count: 26, color, speed: 9, up: 0, size: 0.16, life: 0.4, gravity: -8 });
   }
 
   // Confetti in the scorer's color.
@@ -55,15 +54,9 @@ export class Effects {
     this.burst(x, 1, { count: 40, color, speed: 6, up: 8, size: 0.12, life: 1.1, gravity: -14 });
   }
 
-  // Fading dot left behind a fast ball; bigger fire-colored puffs right after a smash.
-  trail(x, y, hot) {
-    if (!hot) {
-      this.spawn(x, y, 0, 0, 0, 0, CONFIG.ball.radius * 0.6, 0.22, 0xffffff, 0);
-      return;
-    }
-    const color = FIRE[Math.floor(Math.random() * FIRE.length)];
-    const j = () => (Math.random() - 0.5) * 0.3;
-    this.spawn(x + j(), y + j(), 0, j(), 1 + j(), 0, CONFIG.ball.radius * 0.85, 0.3, color, 0);
+  // Fading dot left behind a fast ball (a smashed ball burns instead: see flame.js).
+  trail(x, y, color = 0xffffff) {
+    this.spawn(x, y, 0, 0, 0, 0, CONFIG.ball.radius * 0.6, 0.22, color, 0);
   }
 
   // Expanding shock ring at a smash contact.

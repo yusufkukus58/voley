@@ -2,85 +2,154 @@ import { CONFIG } from '../config/config.js';
 import { clamp } from '../core/physics.js';
 import { predictX } from '../entities/ball.js';
 
-const B = CONFIG.ball;
 const P = CONFIG.player;
+// When a bot fires its super: the ball is on its side ('own'), on the rival's ('rival') or anywhere.
+const SUPER_WINDOW = { freezeRay: 'rival', arcaneWarp: 'rival', lassoPull: 'rival', ufoBeam: 'rival', ironWall: 'rival', royalShield: 'rival' };
 
-// AI opponent. Every `reaction` seconds it re-reads the ball, predicts where it
-// comes down on its side, and walks a bit behind that spot so a header goes
-// forward. Returns the same input shape as a keyboard player.
+// AI player for both 1v1 opponents and 2v2 teammates/rivals.
+// In 2v2, `ally` enables smart court coverage (front/back split) and setter passes!
 export class Bot {
-  constructor(player, opponent, net, level, superKind = null) {
+  constructor(player, opponent, net, level, superKind = null, opts = {}) {
     this.p = player;
     this.opp = opponent;
+    this.ally = opts.ally ?? null;
+    this.isSetter = !!opts.isSetter; // human's 2v2 ally: loves setting high balls to the net!
     this.net = net;
-    this.L = CONFIG.bot[level];
+    this.L = CONFIG.bot[level] ?? CONFIG.bot.medium;
     this.superKind = superKind;
     this.timer = 0;
     this.frame = 0;
-    this.targetX = player.side * P.startX;
+    this.targetX = player.spawnX;
     this.incoming = false;
-    this.plan = { jump: false, smash: false, dig: false, miss: 0 };
+    this.plan = { jump: false, smash: false, dig: false, tip: false, block: false, time: false, miss: 0, fooled: false };
   }
 
   input(dt, ball) {
     const p = this.p;
     const L = this.L;
+    if (p.frozen) p.breakFree(dt * L.thaw);
     const mine = Math.sign(ball.x) === p.side;
 
-    // Roll fresh intentions each time the ball heads over to our side.
     const incoming = mine || Math.sign(ball.vx) === p.side;
     if (incoming && !this.incoming) {
       this.plan.jump = Math.random() < L.jump;
       this.plan.smash = Math.random() < L.smash;
-      this.plan.dig = Math.random() < (L.dig ?? 0);
+      this.plan.dig = Math.random() < (this.isSetter ? 0.85 : (L.dig ?? 0));
+      this.plan.time = Math.random() < L.time;
+      this.plan.tip = Math.random() < L.tip;
+      this.plan.fooled = !!ball.decoy && Math.random() < 0.6;
       this.plan.miss = Math.random() < L.blunder ? (Math.random() < 0.5 ? -1 : 1) * CONFIG.bot.blunderError : 0;
     }
+    if (!incoming && this.incoming) this.plan.block = Math.random() < L.block;
     this.incoming = incoming;
 
     this.timer -= dt;
     if (this.timer <= 0) {
       this.timer = L.reaction;
-      const x = predictX(ball, this.net, p.height + ball.radius * 0.5);
+      const seen = this.plan.fooled && ball.decoy ? { ...ball.decoy, envGrav: ball.envGrav } : ball;
+      const x = predictX(seen, this.net, p.height + ball.radius * 0.5, L.read);
       const land = x !== null && Math.sign(x) === p.side ? x : null;
-      const target = land === null
-        ? p.side * P.startX
-        : land + p.side * L.offset + (Math.random() - 0.5) * 2 * L.error + this.plan.miss;
+
+      // 2v2 role coordination: if our ally is clearly closer to the landing spot,
+      // cover the complementary zone (front net if ally is deep, backcourt if ally is forward).
+      let takeBall = land !== null;
+      if (takeBall && this.ally) {
+        const myDist = Math.abs(land - p.x);
+        const allyDist = Math.abs(land - this.ally.x);
+        if (allyDist + 0.55 < myDist) takeBall = false;
+      }
+
+      let target;
+      if (!takeBall) {
+        if (this.ally) {
+          const allyNearNet = Math.abs(this.ally.x) < 3.8;
+          target = p.side * (allyNearNet ? 5.6 : 2.3);
+        } else {
+          target = p.spawnX;
+        }
+      } else {
+        target = land + p.side * L.offset + (Math.random() - 0.5) * 2 * L.error * (ball.ghostTime > 0 ? 3 : 1) + this.plan.miss;
+      }
+      if (this.blocking(ball, mine)) target = p.side * 1.45;
       this.targetX = clamp(target, p.minX, p.maxX);
     }
 
-    // Easier bots only move part of the time (they feel slower).
     this.frame++;
     const moving = (this.frame % 10) < L.pace * 10;
     const dx = this.targetX - p.x;
-    const out = { left: moving && dx < -0.15, right: moving && dx > 0.15, jump: false, smash: false, dig: false };
+    // Faster heroes let go of the key earlier, or they would run past the ball.
+    const pace = p.base.speed * p.mul('speed');
+    const stop = 0.15 + 0.4 * Math.max(0, pace * pace - 1);
+    const out = { left: moving && dx < -stop, right: moving && dx > stop, jump: false, smash: false, dig: false, setPass: false };
 
     const bx = ball.x - p.x;
     const by = ball.y - p.capsuleTop;
     const nearNet = Math.abs(ball.x) < CONFIG.bot.spikeZone;
+
+    // A heavy smash broke through: one quick dig can still save it.
+    if (!ball.loose) this.plan.rescue = null;
+    else if (mine) {
+      this.plan.rescue ??= Math.random() < (L.dig ?? 0) * 0.8 ? 0.16 : Infinity;
+      if ((this.plan.rescue -= dt) <= 0 && p.onGround) { out.dig = true; return out; }
+    }
+
+    // Block: up together with the attacker.
+    if (p.onGround && Math.abs(p.x) < 2.1 && this.blocking(ball, mine) && !this.opp.onGround && this.opp.vy > 0
+      && Math.hypot(ball.x - this.opp.x, ball.y - this.opp.capsuleTop) < 2.4) {
+      out.jump = true;
+      this.plan.block = false;
+    }
+    // Second jump toward a ball that is still too high.
+    if (mine && !p.onGround && p.airJumps > 0 && p.vy < 1 && Math.abs(bx) < 1.4 && by > CONFIG.smash.reach && by < 3.6) out.jump = true;
+
+    // 2v2 Setter Bot: when defending mid/back court, pop a juicy high set to the net for the human!
+    if (this.isSetter && mine && p.onGround && ball.vy < 0 && ball.y < 2.8 && Math.abs(bx) < 2.0 && Math.abs(p.x) > 3.2) {
+      out.dig = true;
+      out.setPass = true;
+      return out;
+    }
+
     if (mine && p.onGround && ball.vy < 1 && Math.abs(bx) < 1.5
       && ((nearNet && this.plan.smash && by > 0.7 && by < 3.4) || (this.plan.jump && ball.vy < 0 && by > 1.2 && by < 3.2))) {
       out.jump = true;
     }
-    if (mine && nearNet && this.plan.smash && by > -0.35 && Math.hypot(bx, by) < CONFIG.smash.reach * 0.95) {
-      out.smash = true;
-      out.aim = this.aimAway();
-      out.smashMul = L.smashMul ?? 1;
+    if (mine && nearNet && this.plan.smash && by > -0.35 && Math.hypot(bx, by) < this.smashRange(ball)) {
+      if (this.plan.tip && !p.onGround && Math.abs(this.opp.x) > 3.4) {
+        out.dig = true;
+        out.digDir = 0;
+      } else {
+        out.smash = true;
+        out.aim = this.aimAway();
+        out.smashMul = L.smashMul ?? 1;
+      }
       this.plan.smash = false;
     }
     if (mine && this.plan.dig && p.onGround && ball.vy < 0 && ball.y < 2.4 && Math.abs(bx) < 2.2
       && (ball.hot > 0 || Math.hypot(ball.vx, ball.vy) > 12 || Math.abs(bx) > 1.1)) {
       out.dig = true;
+      out.setPass = !!this.ally && Math.abs(p.x) > 3.6;
       this.plan.dig = false;
     }
-    // Super: curses fire when the ball is heading to/on the opponent's side; buffs fire on own side.
-    const curseSuper = this.superKind === 'freezeRay' || this.superKind === 'shrinkRay';
-    const superWindow = curseSuper ? (!mine || Math.sign(ball.vx) === -p.side) : mine;
-    if (p.power >= 1 && superWindow && Math.random() < dt * L.jump) out.super = true;
+
+    const superWindow = SUPER_WINDOW[this.superKind] === 'rival' ? !mine : mine;
+    if (p.power >= 1 && superWindow && Math.random() < dt * L.jump * 1.6) out.super = true;
+    // Now and then a mini move instead of saving up.
+    if (p.power >= CONFIG.supers.miniCost && p.power < 0.7 && mine && Math.random() < dt * 0.06) out.super = true;
     return out;
   }
 
-  // Smash aim toward the open space: short if the opponent stands deep, deep if
-  // they crowd the net, otherwise a coin flip. (-1 deep, +1 short, as in Player.smash)
+  // Good bots let the ball come to the sweet spot; on the way down they take what they get.
+  smashRange(ball) {
+    const S = CONFIG.smash;
+    const wait = this.plan.time && !this.p.onGround && this.p.vy > -3 && ball.y > CONFIG.court.netHeight;
+    return (wait ? S.sweet * 0.97 : S.reach * 0.95) * this.p.size;
+  }
+
+  // Is this a moment to go up for a block? (the rival is about to attack at the net)
+  blocking(ball, mine) {
+    return this.plan.block && !mine && Math.abs(ball.x) < 3.2 && Math.abs(this.opp.x) < 3.6 && ball.y > 2;
+  }
+
   aimAway() {
     const d = Math.abs(this.opp.x);
     if (d > 4.2) return 1;

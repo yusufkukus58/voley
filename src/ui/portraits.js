@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const SIZE = 256;
 
@@ -8,9 +9,15 @@ const SIZE = 256;
 export function renderPortraits(models) {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(SIZE, SIZE);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a66, 2));
-  const key = new THREE.DirectionalLight(0xffffff, 2.2);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.65;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a66, 2.1));
+  const key = new THREE.DirectionalLight(0xffffff, 2.3);
   key.position.set(-2, 3, 4);
   scene.add(key);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
@@ -31,6 +38,7 @@ export function renderPortraits(models) {
     out[id] = renderer.domElement.toDataURL('image/png');
     scene.remove(m);
   }
+  pmrem.dispose();
   renderer.dispose();
   renderer.forceContextLoss();
   return out;

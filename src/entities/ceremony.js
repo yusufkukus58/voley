@@ -16,10 +16,18 @@ export class Ceremony {
     this.active = false;
   }
 
-  // players/views: both sides; winner: 0 or 1; hooks: { fx, sound(name) }.
+  // Upgrade placeholder trophy once lazy-loaded GLB arrives.
+  setTrophyModel(trophyModel) {
+    if (!trophyModel) return;
+    this.trophy.clear();
+    this.trophy.add(fitModel(trophyModel));
+  }
+
+  // players/views: 2 (1v1) or 4 (2v2); winner: team 0 or 1; hooks: { fx, sound(name) }.
   start(players, views, ball, winner, hooks) {
     Object.assign(this, { players, views, ball, winner, hooks, active: true, t: 0, confettiT: 0 });
-    const w = players[winner];
+    this.winIdx = Math.max(0, players.findIndex((p) => p.team === winner));
+    const w = players[this.winIdx];
     this.fromX = w.x;
     this.homeX = w.side * P.startX;
     this.trophy.position.set(this.homeX - w.side * 1.6, 0, 0.8);
@@ -27,8 +35,12 @@ export class Ceremony {
     this.trophy.visible = true;
     ball.setGold(true);
     ball.vx = ball.vy = 0;
-    views[1 - winner].sad = true;
-    players.forEach((p) => { p.vx = p.vy = 0; p.y = p.prevY = 0; p.onGround = true; });
+    players.forEach((p, idx) => {
+      views[idx].sad = p.team !== winner;
+      p.vx = p.vy = 0;
+      p.y = p.prevY = 0;
+      p.onGround = true;
+    });
     this.lastBounce = 0;
   }
 
@@ -43,7 +55,7 @@ export class Ceremony {
   update(dt) {
     if (!this.active) return;
     this.t += dt;
-    const w = this.players[this.winner];
+    const w = this.players[this.winIdx];
     const { fx } = this.hooks;
 
     // Winner slides back to their spot (eased).
@@ -62,7 +74,7 @@ export class Ceremony {
     b.spin += dt * 4;
     if (bounce > this.lastBounce) {
       this.lastBounce = bounce;
-      this.views[this.winner].onEvent('bonk');
+      this.views[this.winIdx].onEvent('bonk');
       this.hooks.sound('bonk');
       fx.sparks(b.x, b.y - CONFIG.ball.radius);
     }
@@ -77,7 +89,7 @@ export class Ceremony {
     this.confettiT -= dt;
     if (this.confettiT <= 0) {
       this.confettiT = C.confettiEvery;
-      fx.confetti(w.x + (Math.random() - 0.5) * 4, this.views[this.winner].color);
+      fx.confetti(w.x + (Math.random() - 0.5) * 4, this.views[this.winIdx].color);
       fx.confetti(this.trophy.position.x, CONFIG.colors.gold);
     }
   }

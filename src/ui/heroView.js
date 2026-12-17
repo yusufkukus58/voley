@@ -1,52 +1,99 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { applySkin } from '../entities/skins.js';
-import { COSTUMES, wearCostume } from '../entities/costumes.js';
+import { createAuraRing } from '../entities/auras.js';
 
-// Live 3D showcase of the picked character on the pick screen: the blob sways,
-// bounces, and pops in when the pick changes. Own small renderer on `canvas`;
-// only draws while running (start/stop).
+// Live 3D showcase of the picked hero: stands on optional 3D Champion Podium with Aura & floating 3D Ball!
 export class HeroView {
-  constructor(canvas) {
+  constructor(canvas, opts = {}) {
     this.canvas = canvas;
+    this.usePodium = !!opts.podium;
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.08;
     this.scene = new THREE.Scene();
-    // Reflections for metal skins.
     this.scene.environment = new THREE.PMREMGenerator(this.renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.6;
+    this.scene.environmentIntensity = 0.72;
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x9a8a70, 2.2));
-    const key = new THREE.DirectionalLight(0xffffff, 2.4);
-    key.position.set(-2, 3, 4);
-    const rim = new THREE.DirectionalLight(0xffffff, 1.6);
+    const key = new THREE.DirectionalLight(0xffffff, 2.5);
+    key.position.set(-2, 3.5, 4);
+    const rim = new THREE.DirectionalLight(0xffe7a8, 1.7);
     rim.position.set(3, 2, -3);
     this.scene.add(key, rim);
+
     this.camera = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
-    this.camera.position.set(0, 0.66, 3.55);
-    this.camera.lookAt(0, 0.58, 0);
+    if (this.usePodium) {
+      this.camera.position.set(0, 0.78, 3.85);
+      this.camera.lookAt(0, 0.42, 0);
+    } else {
+      this.camera.position.set(0, 0.64, 3.4);
+      this.camera.lookAt(0, 0.52, 0);
+    }
+
+    this.podiumHolder = new THREE.Group();
+    this.scene.add(this.podiumHolder);
+    this.podiumHeight = 0;
+
     this.holder = new THREE.Group();
     this.scene.add(this.holder);
+
+    this.ballHolder = new THREE.Group();
+    this.ballHolder.position.set(0.56, 0.92, 0.12);
+    this.scene.add(this.ballHolder);
+
+    this.aura = createAuraRing(0.5);
+    this.scene.add(this.aura.group);
+
     this.t = 0;
     this.pop = 1;
     this.running = false;
-    this.isBack = false;
   }
 
-  show(model, skin = 'none', costume = 'none') {
-    if (model === this.model && skin === this.skin && costume === this.costume) return;
+  setPodium(podiumModel) {
+    if (!this.usePodium || !podiumModel || this.podiumModel === podiumModel) return;
+    this.podiumModel = podiumModel;
+    this.podiumHolder.clear();
+    const p = podiumModel.clone();
+    const box = new THREE.Box3().setFromObject(p);
+    const size = box.getSize(new THREE.Vector3());
+    const scale = 0.36 / Math.max(0.001, size.y);
+    p.scale.setScalar(scale);
+    const nb = new THREE.Box3().setFromObject(p);
+    const center = nb.getCenter(new THREE.Vector3());
+    p.position.set(-center.x, -nb.min.y - 0.32, -center.z);
+    this.podiumHolder.add(p);
+    this.podiumHeight = 0.04;
+    this.aura.group.position.y = this.podiumHeight + 0.02;
+  }
+
+  setBall(ballModel) {
+    if (ballModel === this.ballModel) return;
+    this.ballModel = ballModel;
+    this.ballHolder.clear();
+    if (!ballModel) return;
+    const b = ballModel.clone();
+    const box = new THREE.Box3().setFromObject(b);
+    const size = box.getSize(new THREE.Vector3());
+    b.scale.setScalar(0.35 / Math.max(0.001, size.x, size.y, size.z));
+    const c = box.getCenter(new THREE.Vector3()).multiplyScalar(b.scale.x);
+    b.position.sub(c);
+    this.ballHolder.add(b);
+  }
+
+  show(model, aura = 'none') {
+    this.aura.setAura(aura);
+    if (model === this.model) return;
     this.model = model;
-    this.skin = skin;
-    this.costume = costume;
-    this.isBack = !!COSTUMES.find((c) => c.id === costume)?.back;
     this.holder.clear();
     if (!model) return;
     const m = model.clone();
     const box = new THREE.Box3().setFromObject(m);
-    m.scale.setScalar(1 / (box.max.y - box.min.y));
-    m.position.y = -box.min.y * m.scale.y;
-    this.skinUpdate = applySkin(m, skin);
-    wearCostume(m, costume);
+    const h = Math.max(0.001, box.max.y - box.min.y);
+    m.scale.setScalar(0.96 / h);
+    const nb = new THREE.Box3().setFromObject(m);
+    const c = nb.getCenter(new THREE.Vector3());
+    m.position.set(-c.x, -nb.min.y, -c.z);
     this.holder.add(m);
     this.pop = 0;
   }
@@ -79,15 +126,18 @@ export class HeroView {
     }
     this.t += dt;
     this.pop = Math.min(1, this.pop + dt * 3);
-    this.skinUpdate?.(dt);
-    // Elastic pop-in after a change, then a gentle idle bounce and sway.
     const e = this.pop < 1 ? 1 - Math.cos(this.pop * Math.PI * 3) * (1 - this.pop) * 0.6 : 1;
-    const bounce = Math.abs(Math.sin(this.t * 3.2));
+    const bounce = Math.abs(Math.sin(this.t * 3.1));
     this.holder.scale.set(e * (1 + 0.04 * (1 - bounce)), e * (1 - 0.04 * (1 - bounce)), e);
-    this.holder.position.y = bounce * 0.05;
-    this.holder.rotation.y = this.isBack
-      ? 0.75 + Math.sin(this.t * 1.1) * 0.95
-      : 0.35 + Math.sin(this.t * 0.9) * 0.55;
+    this.holder.position.y = this.podiumHeight + bounce * 0.05;
+    this.holder.rotation.y = 0.25 + Math.sin(this.t * 0.85) * 0.48;
+    if (this.podiumHolder.children.length) this.podiumHolder.rotation.y = this.t * 0.28;
+    if (this.ballHolder.children.length) {
+      this.ballHolder.position.y = this.podiumHeight + 0.88 + Math.sin(this.t * 2.6) * 0.06;
+      this.ballHolder.rotation.y = this.t * 1.4;
+      this.ballHolder.rotation.x = Math.sin(this.t * 1.1) * 0.25;
+    }
+    this.aura.update(dt);
     this.renderer.render(this.scene, this.camera);
   }
 }

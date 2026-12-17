@@ -3,7 +3,7 @@ import { CONFIG } from '../config/config.js';
 // The match setup the player picked (blob per side + arena), remembered between visits.
 // Stored as ids: { p1: 'blue', p2: 'orange', arena: 'day', powerups: true }.
 const KEY = 'blobVolleySetup';
-const DEFAULT = { p1: 'blue', p2: 'orange', arena: 'day', powerups: true, skin1: 'none', skin2: 'none', costume1: 'none', costume2: 'none', super1: null, super2: null };
+const DEFAULT = { p1: 'blue', p2: 'orange', arena: 'day', powerups: true, rule: 'time', aura1: 'none', aura2: 'none', ball: 'none' };
 
 export function loadSetup() {
   try {
