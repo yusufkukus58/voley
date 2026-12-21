@@ -1,177 +1,189 @@
 import { CONFIG } from '../config/config.js';
 import { coinSvg, chestSvg } from './icons.js';
-import { L, rarityName, chestName, chestDesc, blobName, ballName, auraName } from '../core/i18n.js';
+import { showChestOpening } from './chestShow.js';
+import { showPackOpening } from './packShow.js';
+import { mergeRewards } from './rewardCard.js';
+import { showScratch } from './scratch.js';
+import { heroCard } from './heroCard.js';
+import { ballPicture } from './portraits.js';
+import { createSparkles } from './sparkles.js';
+import { art } from './art.js';
+import { calm } from '../core/calm.js';
+import { buyDeal, dayLeft, dealsToday, marketItem, scratchNow } from '../core/market.js';
+import { L, chestName, chestDesc, ballName, auraName } from '../core/i18n.js';
+import './market.css';
 
-const RARITIES = CONFIG.rarities;
-const CHEST_ORDER = ['bronze', 'gold', 'mega'];
+const PACKS = ['pack_sand', 'pack_star', 'pack_legend'];
+const CHESTS = ['bronze', 'gold', 'mega'];
+const EN_DESC = {
+  bronze: '2 Card Stacks · Rare Hero Chance', gold: '3 Card Stacks · Epic Hero Chance', mega: '4 Card Stacks · 50% Legendary Hero',
+  pack_sand: 'Cards for 3 Heroes', pack_star: 'Cards for 4 Heroes · Epic Chance', pack_legend: 'Cards for 5 Heroes · 50% New Hero',
+};
 
-// Chest shop + dramatic Kafa Topu 2-style Spotlight Card-by-Card pack opening!
-export function showChests(parent, profile, portraits, sound) {
-  const wrap = document.createElement('div');
-  wrap.className = 'panel-wrap';
-  wrap.innerHTML = `
-    <div class="panel chest-panel">
-      <h3>${chestSvg('gold', 34)} ${L('SANDIKLAR & KARTLAR', 'CHESTS & CARDS')}</h3>
-      <button class="panel-x">✕</button>
-      <div class="panel-body"></div>
-    </div>`;
-  parent.appendChild(wrap);
-  const body = wrap.querySelector('.panel-body');
-
-  const close = () => { wrap.remove(); removeEventListener('keydown', onKey); };
-  const onKey = (e) => { if (e.code === 'Escape') close(); };
-  addEventListener('keydown', onKey);
-  wrap.addEventListener('click', (e) => {
-    if (e.target === wrap || e.target.classList.contains('panel-x')) close();
+// Open n chests or packs of a kind with the full show; "one more" goes on by itself. onDone runs after the last one.
+// ctx: { profile, portraits, sound, models }. Returns false if there was nothing to open or no money.
+export function openNow(id, ctx, { n = 1, buy = false, onDone = () => {} } = {}) {
+  const { profile, portraits, sound, models } = ctx;
+  const results = [];
+  for (let i = 0; i < n; i++) {
+    const r = profile.openChest(id, buy);
+    if (!r) break;
+    results.push(r);
+  }
+  if (!results.length) return false;
+  const { chest } = results[0];
+  (chest.pack ? showPackOpening : showChestOpening)({
+    chest, rewards: mergeRewards(results), count: results.length, more: profile.chests[id] ?? 0,
+    profile, portraits, models, sound,
+    onDone: (again) => { if (!again || !openNow(id, ctx, { onDone })) onDone(); },
   });
+  return true;
+}
 
-  const drawShop = () => {
-    const ownedText = profile.totalChests
-      ? L(
-          `Açılmamış <b>${profile.totalChests}</b> sandığın var! Daha fazlası için maç kazan.`,
-          `You have <b>${profile.totalChests}</b> unopened chest${profile.totalChests > 1 ? 's' : ''}! Win matches to earn more.`,
-        )
-      : L(
-          'Bot, 2v2 veya Turnuva maçları kazanarak ücretsiz sandık kap ya da aşağıdan al!',
-          'Win matches vs Bots, 2v2, or Tournaments to earn free chests, or buy one below!',
-        );
-    body.innerHTML = `
-      <div class="chest-top"><span>${ownedText}</span><b class="coin-pill">${coinSvg(20)} ${profile.coins}</b></div>
-      <div class="chest-grid">
-        ${CHEST_ORDER.map((id) => {
-          const c = CONFIG.chests[id];
-          const have = profile.chests[id] ?? 0;
-          const afford = profile.coins >= c.price;
-          const enDesc = id === 'bronze' ? '2 Card Stacks · Rare Hero Chance'
-            : id === 'gold' ? '3 Card Stacks · Epic Hero Chance'
-              : '4 Card Stacks · Legendary Hero!';
-          const btn = have > 0
-            ? `<button class="chest-btn free" data-open="${id}">${L(`ÜCRETSİZ AÇ (${have})`, `OPEN FREE (${have})`)}</button>`
-            : `<button class="chest-btn ${afford ? 'afford' : 'locked'}" data-buy="${id}">${L('AL', 'BUY')} ${c.price} ${coinSvg(16)}</button>`;
-          return `<div class="chest-card" style="--cc:${c.color}">
-            <div class="chest-ico">${chestSvg(id, 78)}</div>
-            <div class="chest-name">${chestName(id, c.name)}</div>
-            <div class="chest-desc">${chestDesc(id, enDesc)}</div>
-            ${btn}
-          </div>`;
-        }).join('')}
-      </div>
-      <div class="chest-hint">${L('🃏 Kahraman kartları yükseltmeyi yarı fiyatına kadar ucuzlatır!', '🃏 Hero cards make upgrades up to half price!')}</div>`;
+// The market: one full-screen shelf that slides sideways. Scratch card, packs, offers of the day, chests.
+// Free things open here too (one or all at once). models: for pictures of balls.
+export function showChests(parent, profile, portraits, sound, models = {}) {
+  const wrap = document.createElement('div');
+  wrap.className = 'panel-wrap mk-wrap';
+  const tab = (id, icon, name) => `<button data-to="${id}">${icon}<span>${name}</span><em></em></button>`;
+  wrap.innerHTML = `
+    <i class="mk-awn"></i>
+    <header class="mk-top">
+      <button class="panel-x mk-back" aria-label="${L('GERİ', 'BACK')}"></button>
+      <h2>MARKET</h2>
+      <b class="coin-pill mk-coins"></b>
+    </header>
+    <div class="mk-shelf">
+      ${['scratch', 'packs', 'deals', 'chests'].map((id, i) => `<section data-sec="${id}" style="--i:${i}"><h3></h3><div class="mk-row"></div></section>`).join('')}
+    </div>
+    <nav class="mk-tabs">
+      ${tab('scratch', `<img src="${art('scratch/frame')}" alt="">`, L('KAZI KAZAN', 'SCRATCH'))}
+      ${tab('packs', chestSvg('pack_star', 30), L('PAKETLER', 'PACKS'))}
+      ${tab('deals', '<i>%</i>', L('FIRSATLAR', 'OFFERS'))}
+      ${tab('chests', chestSvg('gold', 30), L('SANDIKLAR', 'CHESTS'))}
+    </nav>
+    <canvas class="mk-fx"></canvas>`;
+  parent.appendChild(wrap);
+  const q = (s) => wrap.querySelector(s);
+  const shelf = q('.mk-shelf');
+  const fx = createSparkles(q('.mk-fx'));
+  const sec = (id) => q(`[data-sec="${id}"]`);
+  const ctx = { profile, portraits, sound, models };
+  const mine = (kinds) => kinds.reduce((sum, id) => sum + (profile.chests[id] ?? 0), 0);
+
+  const close = () => { wrap.remove(); clearInterval(clock); removeEventListener('keydown', onKey); };
+  const onKey = (e) => {
+    if (document.querySelector('.co, .sc')) return;
+    if (e.code === 'Escape') close();
+    const dir = { ArrowRight: 1, KeyD: 1, ArrowLeft: -1, KeyA: -1 }[e.code];
+    if (dir) shelf.scrollBy({ left: dir * innerWidth * 0.5, behavior: 'smooth' });
+  };
+  addEventListener('keydown', onKey);
+
+  const buyBtn = (attr, price) => `<button class="mk-btn ${profile.coins >= price ? 'buy' : 'poor'}" ${attr}>${price} ${coinSvg(20)}</button>`;
+
+  const chestCard = (id) => {
+    const c = CONFIG.chests[id];
+    const have = profile.chests[id] ?? 0;
+    return `<article class="mk-card ${c.pack ? 'pack' : 'chest'} k-${id}" style="--cc:${c.color}">
+      ${have ? `<em class="mk-have">×${have}</em>` : ''}
+      <div class="mk-pic"><i></i>${chestSvg(id, 160)}</div>
+      <h4>${chestName(id, c.name)}</h4>
+      <p>${chestDesc(id, EN_DESC[id]).split(' · ').map((t) => `<span>${t}</span>`).join('')}</p>
+      <div class="mk-btns">${have
+    ? `<button class="mk-btn free" data-open="${id}">${L('AÇ', 'OPEN')}</button>${have > 1 ? `<button class="mk-btn all" data-all="${id}">${L('HEPSİ', 'ALL')}</button>` : ''}`
+    : buyBtn(`data-buy="${id}"`, c.price)}</div>
+    </article>`;
   };
 
-  // Full-screen spotlight card-by-card reveal overlay (like Kafa Topu 2 156s!)
-  const playSpotlightReveal = ({ chest, rewards }) => {
-    const stage = document.createElement('div');
-    stage.className = 'pack-stage';
-    let step = -1; // -1 = shaking chest waiting for first tap, 0..rewards.length-1 = single card, rewards.length = summary
-
-    const cardMarkup = (r, big = false) => {
-      const rar = RARITIES[r.rarity] ?? RARITIES.common;
-      const rName = rarityName(r.rarity, rar.name);
-      const cls = `rcard ${big ? 'spot-card' : ''} ${r.kind === 'unlock' || r.kind === 'ball' ? 'new' : ''}`;
-      if (r.kind === 'coins') {
-        return `<div class="${cls}" style="--rc:#ffcc2e">
-          <div class="rcard-tag">${L('ALTIN', 'COINS')}</div>
-          <div class="rcard-art">${coinSvg(big ? 92 : 64)}</div>
-          <div class="rcard-val">+${r.amount}</div>
-        </div>`;
-      }
-      if (r.kind === 'ball') {
-        const nm = r.ball.id.startsWith('aura_') ? auraName(r.ball) : ballName(r.ball);
-        return `<div class="${cls}" style="--rc:${rar.color}">
-          <div class="rcard-tag">${L('✨ YENİ KOZMETİK!', '✨ NEW COSMETIC!')}</div>
-          <div class="rcard-big">${nm.split(' ')[0]}</div>
-          <div class="rcard-val">${nm.split(' ').slice(1).join(' ')}</div>
-        </div>`;
-      }
-      const img = portraits[r.blob.id]
-        ? `<img src="${portraits[r.blob.id]}" alt="">`
-        : `<div class="rcard-big">⭐</div>`;
-      if (r.kind === 'unlock') {
-        return `<div class="${cls}" style="--rc:${rar.color}">
-          <div class="rcard-tag">${L(`✨ YENİ ${rName} KAHRAMAN!`, `✨ NEW ${rName} HERO!`)}</div>
-          ${img}
-          <div class="rcard-val">${blobName(r.blob)}</div>
-        </div>`;
-      }
-      const have = profile.blobCards(r.blob.id);
-      const need = profile.upgradeCards(r.blob.id);
-      return `<div class="${cls}" style="--rc:${rar.color}">
-        <div class="rcard-tag">${rName} ${L('KARTI', 'CARD')}</div>
-        ${img}
-        <div class="rcard-val">${blobName(r.blob)} <b>+${r.amount} 🃏</b></div>
-        <div class="rcard-sub">${need ? L(`${Math.min(have, need)}/${need} · yükseltme ucuzladı`, `${Math.min(have, need)}/${need} · cheaper upgrade`) : L('MAKS SV', 'MAX LV')}</div>
-      </div>`;
-    };
-
-    const renderStep = () => {
-      if (step < 0) {
-        sound('whoosh');
-        stage.innerHTML = `
-          <div class="pack-beam" style="--bc:${chest.color}"></div>
-          <button class="pack-skip" data-skip="1">${L('ATLA ⏭', 'SKIP ⏭')}</button>
-          <div class="pack-chest">${chestSvg(chest.id, 150)}</div>
-          <div class="pack-tap">${L(`✨ AÇMAK İÇİN DOKUN! (${rewards.length} ÖDÜL)`, `✨ TAP CHEST TO OPEN! (${rewards.length} ITEMS)`)}</div>`;
-        return;
-      }
-      if (step < rewards.length) {
-        const r = rewards[step];
-        const rar = RARITIES[r.rarity] ?? RARITIES.common;
-        sound(r.rarity === 'legendary' || r.kind === 'unlock' ? 'win' : 'super');
-        stage.innerHTML = `
-          <div class="pack-beam" style="--bc:${rar.color}"></div>
-          <button class="pack-skip" data-skip="1">${L('ATLA ⏭', 'SKIP ⏭')}</button>
-          <div class="pack-count">${L('ÖDÜL', 'ITEM')} ${step + 1} / ${rewards.length}</div>
-          ${cardMarkup(r, true)}
-          <div class="pack-tap">${L('SONRAKİ İÇİN DOKUN ▶', 'TAP FOR NEXT ▶')}</div>`;
-        return;
-      }
-      sound('powerup');
-      stage.innerHTML = `
-        <div class="pack-beam" style="--bc:${chest.color}"></div>
-        <div class="reveal-head">${chestSvg(chest.id, 44)} ${chestName(chest.id, chest.name)} ${L('ÖZETİ', 'SUMMARY')}</div>
-        <div class="reveal-grid">${rewards.map((r) => cardMarkup(r, false)).join('')}</div>
-        <button class="claim big" data-done="1">${L('HEPSİNİ TOPLA ✔', 'COLLECT ALL ✔')}</button>`;
-    };
-
-    stage.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (e.target.closest('[data-done]')) {
-        stage.remove();
-        drawShop();
-        return;
-      }
-      if (e.target.closest('[data-skip]')) {
-        step = rewards.length;
-        renderStep();
-        return;
-      }
-      if (step < rewards.length) {
-        step++;
-        renderStep();
-      }
-    });
-
-    document.body.appendChild(stage);
-    renderStep();
+  const scratchCard = () => {
+    const now = scratchNow(profile);
+    const top = CONFIG.scratch.prizes.reduce((n, x) => Math.max(n, x.coins ?? 0), 0);
+    const btn = now.free ? `<button class="mk-btn free" data-scratch>${L('BEDAVA KAZI!', 'FREE CARD!')}</button>`
+      : now.left ? buyBtn('data-scratch', now.price)
+        : `<button class="mk-btn poor" disabled>${L('YARIN YENİSİ', 'NEW TOMORROW')}</button>`;
+    return `<article class="mk-card scratch" style="--cc:#2f7df0">
+      ${now.free ? `<em class="mk-have">${L('BEDAVA', 'FREE')}</em>` : ''}
+      <div class="mk-pic"><i></i><div class="mk-mini"><b style="background-image:url('${art('scratch/foil')}')"><span>${L('KAZI!', 'SCRATCH!')}</span></b><img src="${art('scratch/frame')}" alt=""></div></div>
+      <p><span>${L(`3 aynısını bul, ${top} altına kadar kazan!`, `Find 3 of a kind, win up to ${top} coins!`)}</span></p>
+      <div class="mk-btns">${btn}</div>
+    </article>`;
   };
 
-  body.addEventListener('click', (e) => {
+  const dealCard = (d, i) => {
+    const btn = d.got ? `<button class="mk-btn got" disabled>${L('ALINDI', 'GOT IT')} ✔</button>` : buyBtn(`data-deal="${i}"`, d.price);
+    const off = `<em class="mk-off">-${Math.round((1 - d.price / d.old) * 100)}%</em>`;
+    const price = d.got ? '' : `<del>${d.old}</del>`;
+    if (d.kind === 'cards') {
+      const b = CONFIG.blobs.find((x) => x.id === d.id);
+      return `<article class="mk-card deal ${d.got ? 'got' : ''}" style="--cc:${CONFIG.rarities[b.rarity]?.color ?? '#8fa3b8'}">${off}
+        <div class="mk-pic">${heroCard(b, { portrait: portraits[b.id] ?? '', level: profile.blobLevel(b.id), have: profile.blobCards(b.id), need: profile.upgradeCards(b.id) })}</div>
+        <h4>${L(`${d.n} KART`, `${d.n} CARDS`)}</h4>${price}<div class="mk-btns">${btn}</div></article>`;
+    }
+    const item = marketItem(d.id);
+    const [icon, ...name] = (item.model ? ballName(item) : auraName(item)).split(' ');
+    const src = item.model && ballPicture(item, models);
+    return `<article class="mk-card deal item ${d.got ? 'got' : ''}" style="--cc:#17b0c4">${off}
+      <div class="mk-pic"><i></i>${src ? `<img src="${src}" alt="">` : `<b>${icon}</b>`}</div>
+      <h4>${name.join(' ')}</h4>${price}<div class="mk-btns">${btn}</div></article>`;
+  };
+
+  const time = () => {
+    const m = Math.ceil(dayLeft() / 60000);
+    return m >= 60 ? L(`${Math.floor(m / 60)} sa ${m % 60} dk`, `${Math.floor(m / 60)}h ${m % 60}m`) : L(`${m} dk`, `${m}m`);
+  };
+  const draw = () => {
+    if (!wrap.isConnected) return;
+    const fill = (id, title, cards) => { sec(id).querySelector('h3').innerHTML = title; sec(id).querySelector('.mk-row').innerHTML = cards; };
+    fill('scratch', L('KAZI KAZAN', 'SCRATCH CARD'), scratchCard());
+    fill('packs', L('KART PAKETLERİ', 'CARD PACKS'), PACKS.map(chestCard).join(''));
+    fill('deals', `${L('GÜNÜN FIRSATLARI', 'OFFERS OF THE DAY')} <small>⏱ ${time()}</small>`, dealsToday(profile).map(dealCard).join(''));
+    fill('chests', L('SANDIKLAR', 'CHESTS'), CHESTS.map(chestCard).join(''));
+    q('.mk-coins').innerHTML = `${coinSvg(24)} <b>${profile.coins}</b>`;
+    const n = { scratch: scratchNow(profile).free ? '!' : '', packs: mine(PACKS) || '', deals: '', chests: mine(CHESTS) || '' };
+    wrap.querySelectorAll('[data-to]').forEach((b) => { b.querySelector('em').textContent = n[b.dataset.to]; });
+  };
+  const clock = setInterval(() => { if (!document.querySelector('.co, .sc')) draw(); }, 30000);
+
+  const nope = (b) => {
+    sound('no');
+    for (const el of [b, q('.mk-coins')]) el.animate([0, -7, 7, -5, 5, 0].map((x) => ({ translate: `${x}px 0` })), { duration: 330 });
+  };
+
+  wrap.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.open) {
-      const res = profile.openChest(b.dataset.open, false);
-      if (res) playSpotlightReveal(res);
-      return;
-    }
-    if (b.dataset.buy) {
-      const res = profile.openChest(b.dataset.buy, true);
-      if (res) { playSpotlightReveal(res); return; }
-      b.classList.remove('nope');
-      void b.offsetWidth;
-      b.classList.add('nope');
+    if (b.classList.contains('mk-back')) { close(); return; }
+    const { to, open, all, buy, deal } = b.dataset;
+    if (to) {
+      const s = sec(to);
+      shelf.scrollTo({ left: s.offsetLeft - (shelf.clientWidth - s.offsetWidth) / 2, behavior: calm.matches ? 'auto' : 'smooth' });
+    } else if (open) openNow(open, ctx, { onDone: draw });
+    else if (all) openNow(all, ctx, { n: profile.chests[all], onDone: draw });
+    else if (buy) { if (!openNow(buy, ctx, { buy: true, onDone: draw })) nope(b); } else if ('scratch' in b.dataset) {
+      if (!showScratch({ ...ctx, open: (kind) => openNow(kind, ctx, { onDone: draw }), onDone: draw })) nope(b);
+    } else if (deal) {
+      const box = b.closest('.mk-card').getBoundingClientRect();
+      if (!buyDeal(profile, +deal)) { nope(b); return; }
+      sound('cardNew');
+      fx.ring(box.left + box.width / 2, box.top + box.height * 0.4, box.width, '#ffe27a');
+      fx.burst(box.left + box.width / 2, box.top + box.height * 0.4, { count: calm.matches ? 8 : 34, color: '#ffcc2e', speed: 480 });
+      draw();
+      wrap.querySelector(`[data-sec="deals"] .mk-card:nth-child(${+deal + 1})`).classList.add('just');
     }
   });
 
-  drawShop();
+  // The mouse wheel slides the shelf, the tab of the middle of the screen is lit.
+  shelf.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { shelf.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  const light = () => {
+    const end = shelf.scrollWidth - shelf.clientWidth;
+    const x = shelf.scrollLeft;
+    const at = x < 8 ? 0 : x > end - 8 ? Infinity : x + shelf.clientWidth / 2;
+    const on = [...shelf.children].findLast((s) => s.offsetLeft <= at) ?? shelf.children[0];
+    wrap.querySelectorAll('[data-to]').forEach((b) => b.classList.toggle('on', b.dataset.to === on.dataset.sec));
+  };
+  shelf.addEventListener('scroll', light, { passive: true });
+
+  draw();
+  light();
 }

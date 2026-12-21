@@ -90,26 +90,33 @@ export class PowerUps {
   constructor(scene) {
     this.scene = scene;
     this.enabled = true;
+    this.every = null; // [min, max] seconds between bubbles, when not the usual
     this.item = null;
+    // One bubble for all kinds, there from the start: the first one of a match needs no getting ready.
+    this.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTexture(KINDS[0]), transparent: true }));
+    this.sprite.visible = false;
+    scene.add(this.sprite);
+    KINDS.forEach((k, i) => setTimeout(() => iconTexture(k), 3000 + i * 120));
     this.reset();
   }
 
   reset() {
     this.remove();
-    this.timer = PU.firstDelay;
+    this.timer = this.every ? this.every[0] : PU.firstDelay;
   }
 
   remove() {
-    if (this.item) this.scene.remove(this.item.sprite);
+    this.sprite.visible = false;
     this.item = null;
   }
 
   spawn(kind = KINDS[Math.floor(Math.random() * KINDS.length)]) {
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTexture(kind), transparent: true }));
+    const { sprite } = this;
+    sprite.material.map = iconTexture(kind);
+    sprite.visible = true;
     const side = Math.random() < 0.5 ? -1 : 1;
     this.item = { kind, sprite, age: 0, x: side * rand(PU.spawnX), y: rand(PU.spawnY) };
     sprite.position.set(this.item.x, this.item.y, 0.3);
-    this.scene.add(sprite);
   }
 
   // Returns { kind, x, y, collector, target } when a bubble is popped this step.
@@ -117,7 +124,7 @@ export class PowerUps {
     if (!this.enabled) return null;
     const it = this.item;
     if (!it) {
-      if ((this.timer -= dt) <= 0) { this.spawn(); this.timer = rand(PU.every); }
+      if ((this.timer -= dt) <= 0) { this.spawn(); this.timer = rand(this.every ?? PU.every); }
       return null;
     }
     it.age += dt;

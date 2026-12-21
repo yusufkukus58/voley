@@ -4,3 +4,6 @@ _tmp/
 .claude/settings.local.json
 resimler/
 *.log
+telefon/
+android/out/
+*.zip

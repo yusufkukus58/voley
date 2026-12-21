@@ -1,4 +1,5 @@
 import { CONFIG } from '../config/config.js';
+import { LAVA } from '../core/match.js';
 import { coinSvg, chestSvg, wheelSvg } from './icons.js';
 import { L, blobName, chestName } from '../core/i18n.js';
 
@@ -14,7 +15,7 @@ const getSlices = () => [
 ];
 
 // Mini-Games Hub (Kafa Topu 2 173s style): Lucky Spin Wheel + 30s Target Smash Challenge!
-export function showMiniGames(parent, profile, sound, onStartTarget) {
+export function showMiniGames(parent, profile, sound, onStart) {
   const SLICES = getSlices();
   const wrap = document.createElement('div');
   wrap.className = 'panel-wrap';
@@ -32,6 +33,10 @@ export function showMiniGames(parent, profile, sound, onStartTarget) {
           <button class="claim wheel-btn"></button>
         </div>
         <div class="target-box">
+          <button class="lava-play">
+            <b>🔥 ${L('LAV TOPU', 'LAVA BALL')}</b>
+            <span>${L(`${LAVA.lives} canla ${LAVA.goal} sayı al. Her rallide top hızlanır!`, `Score ${LAVA.goal} with ${LAVA.lives} lives. Rallies speed up!`)}</span>
+          </button>
           <div class="tbox-ico">🎯</div>
           <div class="tbox-title">${L('HEDEF SMAÇ', 'TARGET SMASH')}</div>
           <div class="tbox-desc">${L('30sn solo nişan meydan okuması! File arkasındaki hedefleri vur, her isabette <b>+15 🪙</b> kazan!', '30s solo spike challenge! Smash glowing rings across the net for <b>+15 🪙</b> per bullseye!')}</div>
@@ -163,12 +168,13 @@ export function showMiniGames(parent, profile, sound, onStartTarget) {
     requestAnimationFrame(step);
   });
 
-  wrap.querySelector('.tbox-btn').addEventListener('click', () => {
+  const launch = (mode) => {
     if (spinning) return;
-    wrap.remove();
-    removeEventListener('keydown', onKey);
-    onStartTarget?.();
-  });
+    close();
+    onStart?.(mode);
+  };
+  wrap.querySelector('.tbox-btn').addEventListener('click', () => launch('targets'));
+  wrap.querySelector('.lava-play').addEventListener('click', () => launch('lava'));
 
   drawWheel(0);
   refreshBtn();

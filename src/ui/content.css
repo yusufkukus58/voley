@@ -1,0 +1,124 @@
+/* Tower intro, Arena Road, 21-day calendar, medal totals. Loaded after polish.css. */
+
+/* ---------- Tower intro ---------- */
+.tower-intro { width: min(980px, 95vw); max-height: 92vh; overflow: hidden;
+  background: linear-gradient(180deg, rgba(40,24,84,.92), rgba(18,14,46,.96)), var(--tw-bg, none) center / cover; }
+.tower-intro h3 small { display: block; font-size: 15px; color: #e9d5ff; -webkit-text-stroke: 0; font-weight: 800; letter-spacing: .5px; }
+.tw-body { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 14px; padding: 0 14px 14px; min-height: 0; overflow: hidden; }
+.tw-ladder { position: relative; display: flex; flex-direction: column; min-height: 0; border-radius: 18px; overflow: hidden;
+  background: rgba(8,8,30,.45); border: 3px solid rgba(255,255,255,.18); }
+.tw-art { position: absolute; left: 50%; bottom: 0; height: 100%; transform: translateX(-50%); opacity: .22; pointer-events: none; }
+.tw-floors { position: relative; overflow-y: auto; max-height: min(62vh, 520px); padding: 8px; display: flex; flex-direction: column; gap: 5px; scroll-behavior: smooth; }
+.tw-floor { position: relative; display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 8px; padding: 6px 10px;
+  border-radius: 12px; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.14); font-weight: 900; }
+.tw-floor > b { font-size: 20px; text-align: center; color: #fff; -webkit-text-stroke: 3px #14334a; paint-order: stroke fill; }
+.tw-floor.boss { background: linear-gradient(90deg, rgba(168,85,247,.55), rgba(236,72,153,.35)); border-color: #f0abfc; box-shadow: 0 0 14px rgba(217,70,239,.35); }
+.tw-floor.beaten { opacity: .55; }
+.tw-floor.record { opacity: 1; border-color: #ffcc2e; box-shadow: 0 0 0 2px #ffcc2e, 0 0 16px rgba(255,204,46,.6); }
+.tw-lvl { font-size: 12px; padding: 2px 8px; border-radius: 99px; justify-self: start; display: inline-flex; align-items: center; gap: 4px; }
+.tw-lvl.easy { background: #22c55e; } .tw-lvl.medium { background: #f59e0b; } .tw-lvl.hard { background: #ef4444; }
+.tw-floor.boss .tw-lvl { background: #7c3aed; }
+.tw-lvl .pico { width: 16px; height: 16px; }
+.tw-prize { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; color: #fde68a; }
+.tw-rec { position: absolute; right: -2px; top: -9px; font-style: normal; font-size: 10px; padding: 1px 6px; border-radius: 8px; background: #ffcc2e; color: #14334a; }
+.tw-info { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 8px 4px 2px 8px; }
+.tw-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tw-step { position: relative; display: flex; gap: 10px; align-items: flex-start; padding: 10px 10px 10px 12px; border-radius: 14px;
+  background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.16); text-align: left; }
+.tw-step > i { position: absolute; top: -8px; left: -6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  font-style: normal; font-weight: 900; font-size: 13px; background: #ffcc2e; color: #14334a; box-shadow: 0 2px 0 #b45309; }
+.tw-step > .pico { width: 40px; height: 40px; flex: none; }
+.tw-step p { margin: 0; font-size: 12.5px; line-height: 1.3; font-weight: 700; color: #e2e8f0; }
+.tw-step p b { display: block; font-size: 15px; color: #fff; margin-bottom: 2px; }
+.tw-step.danger { border-color: rgba(248,113,113,.6); background: rgba(239,68,68,.16); }
+.tw-cards { display: flex; gap: 8px; align-items: stretch; }
+.tw-cards > span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; font-weight: 900; opacity: .7; text-align: center; }
+.tw-card { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 6px; border-radius: 14px; text-align: center;
+  background: linear-gradient(180deg, #fef3c7, #fbbf24); color: #422006; border: 3px solid #fff; box-shadow: 0 4px 0 rgba(0,0,0,.3);
+  animation: twCard 4s ease-in-out infinite; }
+.tw-card:nth-child(3) { animation-delay: .4s; } .tw-card:nth-child(4) { animation-delay: .8s; }
+.tw-card .pico { width: 34px; height: 34px; }
+.tw-card b { font-size: 13px; } .tw-card small { font-size: 10.5px; font-weight: 700; line-height: 1.2; }
+@keyframes twCard { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-4px) rotate(1deg); } }
+.tw-pay { display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 900; font-size: 14px; padding: 6px; border-radius: 12px; background: rgba(8,8,30,.4); }
+.tw-go { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; }
+.tw-best { display: flex; flex-direction: column; font-size: 12px; font-weight: 900; color: #e9d5ff; }
+.tw-best b { font-size: 24px; color: #ffcc2e; -webkit-text-stroke: 3px #14334a; paint-order: stroke fill; }
+.panel .tw-start { animation: twPulse 1.4s ease-in-out infinite; }
+@keyframes twPulse { 50% { transform: scale(1.06); } }
+
+@media (max-height: 520px), (max-width: 700px) {
+  .tower-intro h3 { padding: 6px; font-size: 22px; } .tower-intro h3 small { font-size: 12px; }
+  .tw-body { grid-template-columns: 170px 1fr; gap: 8px; padding: 0 8px 8px; }
+  .tw-floors { max-height: 60vh; }
+  .tw-floor { grid-template-columns: 26px 1fr; padding: 4px 6px; } .tw-floor > b { font-size: 15px; } .tw-prize { display: none; }
+  .tw-step { padding: 6px 6px 6px 10px; gap: 6px; } .tw-step > .pico { width: 26px; height: 26px; }
+  .tw-step p { font-size: 10.5px; } .tw-step p b { font-size: 12px; }
+  .tw-cards, .tw-pay { display: none; }
+  .tw-info { gap: 6px; }
+  .panel .tw-start.big { padding: 8px 18px; font-size: 17px; }
+}
+
+/* ---------- Arena Road (Trophy Road panel) ---------- */
+.trophy-panel .panel-body > *, .daily-panel .panel-body > * { flex: none; }
+.tr-next { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 12px 14px; overflow: hidden;
+  border-radius: 16px; border: 3px solid #fff; background: center / cover; box-shadow: inset 0 0 0 999px rgba(8,20,35,.45); font-weight: 900; }
+.tr-next span { font-size: 11px; padding: 3px 8px; border-radius: 8px; background: #ffcc2e; color: #14334a; }
+.tr-next b { font-size: 22px; -webkit-text-stroke: 3px #14334a; paint-order: stroke fill; }
+.tr-next em { display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-size: 15px; }
+.tr-next i { position: absolute; left: 0; bottom: 0; height: 6px; background: linear-gradient(90deg, #38bdf8, #fbbf24); }
+.tr-next.all { grid-template-columns: 1fr; text-align: center; background: linear-gradient(90deg, #7c3aed, #db2777); box-shadow: none; }
+.tr-card.arena-gate { grid-column: span 2; position: relative; overflow: hidden; background: center / cover; border-color: #94a3b8;
+  box-shadow: inset 0 0 0 999px rgba(8,20,35,.55); filter: grayscale(.85); justify-content: flex-end; min-height: 150px; }
+.tr-card.arena-gate.open { filter: none; border-color: #ffcc2e; box-shadow: inset 0 0 0 999px rgba(8,20,35,.3), 0 0 16px rgba(255,204,46,.35); }
+.tr-card.arena-gate.ready { border-color: #6bdc4a; box-shadow: inset 0 0 0 999px rgba(8,20,35,.25), 0 0 20px rgba(107,220,74,.6); }
+.tr-card.arena-gate.done { opacity: 1; }
+.tr-card.arena-gate .tr-goal { position: absolute; top: 6px; left: 8px; color: #fff; padding: 1px 8px; border-radius: 8px; background: rgba(8,20,35,.7); }
+.gate-tag { position: absolute; top: 6px; right: 8px; font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 8px; background: #64748b; }
+.arena-gate.open .gate-tag { background: #16a34a; }
+.gate-name { font-size: 24px; font-weight: 900; -webkit-text-stroke: 4px #14334a; paint-order: stroke fill; }
+.gate-mul { font-size: 12px; font-weight: 900; color: #fde68a; }
+.arena-gate .tr-lbl { min-height: 0; gap: 4px; color: #fff; }
+
+/* Pick screen: arenas still closed */
+#menu .arena.locked { filter: grayscale(1) brightness(.6); cursor: not-allowed; }
+#menu .arena .arena-lock { display: none; }
+#menu .arena.locked .arena-lock { display: flex; position: absolute; inset: 0 0 auto; padding-top: 2px; align-items: flex-start; justify-content: center;
+  font-style: normal; font-size: 11px; font-weight: 900; color: #fff; text-shadow: 0 1px 3px #000; filter: grayscale(0); }
+#menu .arena.locked .arena-mul { display: none; }
+#menu .arena.nope { animation: shake .35s; }
+
+/* Match result: a new arena opened */
+.sum-arena { display: flex; flex-direction: column; align-items: center; gap: 1px; margin: 6px auto 0; padding: 8px 24px; border-radius: 16px;
+  border: 3px solid #ffcc2e; background: center / cover; box-shadow: inset 0 0 0 999px rgba(8,20,35,.45), 0 0 22px rgba(255,204,46,.55);
+  font-size: 14px; animation: pPopIn .6s .5s var(--spring, ease-out) both; }
+.sum-arena small { font-size: 12px; font-weight: 900; color: #fde68a; }
+.sum-arena b { font-size: 26px; font-weight: 900; color: #fff; -webkit-text-stroke: 4px #14334a; paint-order: stroke fill; }
+.sum-arena em { font-style: normal; font-size: 11px; font-weight: 800; opacity: .9; }
+
+/* ---------- 21-day calendar ---------- */
+.daily-panel { width: min(760px, 95vw); }
+.daily-panel .cal { display: flex; flex-direction: column; gap: 8px; }
+.daily-panel .week { display: grid; grid-template-columns: 22px 1fr; gap: 6px; align-items: stretch; }
+.daily-panel .wk { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; font-size: 11px; font-weight: 900; opacity: .75;
+  border-radius: 8px; background: rgba(8,20,35,.35); }
+.daily-panel .days { gap: 6px; }
+.daily-panel .day { padding: 5px 2px; min-height: 0; }
+.daily-panel .day b { height: 38px; display: flex; align-items: center; }
+.daily-panel .day span { font-size: 12px; font-weight: 900; }
+.daily-panel .day.big { background: linear-gradient(180deg, rgba(168,85,247,.55), rgba(76,29,149,.6)); box-shadow: inset 0 0 0 2px #e9d5ff; }
+.daily-panel .day.today { transform: scale(1.08); }
+
+/* Medals: stars total in the title */
+.ach-total { display: inline-block; vertical-align: middle; font-size: 16px; padding: 2px 10px; border-radius: 99px; color: #14334a;
+  background: #ffcc2e; -webkit-text-stroke: 0; }
+
+/* Phones lying down: the whole calendar and its button fit without scrolling */
+@media (max-height: 440px) {
+  .daily-panel .cal { gap: 4px; }
+  .daily-panel .day { padding: 2px; }
+  .daily-panel .day b { height: 28px; }
+  .daily-panel .day b :is(img, svg) { max-height: 28px; width: auto; }
+  .daily-panel .panel-body > p { margin: 2px 0; }
+  .daily-panel .claim.big { padding-block: 7px; margin-block: 4px 2px; }
+}

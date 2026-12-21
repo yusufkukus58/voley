@@ -1,0 +1,68 @@
+/* Scratch card (scratch.js): the card on the left, the prizes and later what was won on the right. --w: width of the card. */
+.sc { --w: min(57vw, 122vh, 900px); --u: calc(var(--w) / 100); position: fixed; inset: 0; z-index: 59; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 3vw; padding: 0 max(2vw, env(safe-area-inset-right)) 0 max(2vw, env(safe-area-inset-left)); box-sizing: border-box; color: #fff; user-select: none; font-family: 'Fredoka', system-ui, sans-serif;
+  background: radial-gradient(90% 110% at 34% 46%, #3f9bff 0, #3b45c9 46%, #1c1250 100%); animation: scIn .25s both; }
+.sc img { -webkit-user-drag: none; }
+.sc :is(h2, h3, p, button, .sc-cell b, .sc-list b, .sc-big b) { font-family: 'Lilita One', 'Fredoka', sans-serif; font-weight: 400; margin: 0; }
+.sc-rays { position: absolute; left: 34%; top: 50%; width: 170vmax; height: 170vmax; margin: -85vmax; opacity: .16; background: repeating-conic-gradient(transparent 0 9deg, #fff 13deg 16deg, transparent 20deg); -webkit-mask: radial-gradient(closest-side, #000 5%, transparent 62%); mask: radial-gradient(closest-side, #000 5%, transparent 62%); transition: opacity .5s; }
+.sc.done .sc-rays { opacity: .4; animation: scSpin 50s linear infinite; }
+
+.sc-card { position: relative; flex: none; width: var(--w); aspect-ratio: 900 / 635; touch-action: none; cursor: grab; animation: scCard .6s cubic-bezier(.2, 1.1, .4, 1) both; }
+.sc-frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: drop-shadow(0 10px 14px rgba(6,6,40,.5)); }
+/* The window of the painted frame */
+.sc-win { position: absolute; inset: 18.4% 13.8%; border-radius: calc(var(--u) * 4.4); overflow: hidden; display: grid; grid-template: repeat(2, 1fr) / repeat(3, 1fr); gap: calc(var(--u) * .9); padding: calc(var(--u) * 1.6); box-sizing: border-box; background: linear-gradient(160deg, #173b86, #0d1f52); }
+.sc-foil { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .45s; }
+.sc.done .sc-foil { opacity: 0; }
+.sc-cell { display: flex; align-items: center; justify-content: center; border-radius: calc(var(--u) * 2.4); background: linear-gradient(#fffdf3, #ffe9b4); box-shadow: inset 0 0 0 calc(var(--u) * .35) #fff, inset 0 calc(var(--u) * -1) 0 rgba(190,120,20,.22); color: #14233f; transition: opacity .3s, filter .3s; min-width: 0; }
+.sc-cell span, .sc-list span, .sc-big { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.sc-cell :is(img, svg) { height: calc(var(--u) * 12); width: auto; max-width: calc(var(--u) * 18); object-fit: contain; }
+.sc-cell .chest-svg { height: calc(var(--u) * 17); }
+.sc-cell b { font-size: calc(var(--u) * 4.4); color: #fff; -webkit-text-stroke: calc(var(--u) * .9) #14233f; paint-order: stroke fill; margin-top: calc(var(--u) * -1); }
+.sc-cell.open span { animation: scPop .4s cubic-bezier(.2, 1.8, .4, 1); }
+.sc-cell.open.hit { background: linear-gradient(#fff6b8, #ffc62e); }
+.sc.done .sc-cell:not(.hit) { opacity: .42; filter: saturate(.4); }
+.sc.done .sc-cell.hit { animation: scHit .7s ease-in-out infinite alternate; }
+
+.sc-coin { position: absolute; left: 0; top: 0; z-index: 3; width: calc(var(--u) * 11); height: calc(var(--u) * 11); margin: calc(var(--u) * -8) 0 0 calc(var(--u) * -3); pointer-events: none; filter: drop-shadow(0 5px 5px rgba(0,0,0,.45)); visibility: hidden; }
+.sc:is(.rub, .auto):not(.done) .sc-coin { visibility: visible; }
+/* Shows how it goes until the first touch */
+.sc-show { display: none; }
+.sc:not(.rub, .auto, .done) .sc-show { display: block; position: absolute; left: 30%; top: 46%; width: calc(var(--u) * 13); height: calc(var(--u) * 13); filter: drop-shadow(0 6px 6px rgba(0,0,0,.5)); animation: scShow 1.5s .6s ease-in-out infinite both; pointer-events: none; }
+.sc-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+
+.sc-side { position: relative; z-index: 2; flex: 1 1 0; max-width: 400px; min-width: 0; text-align: center; }
+.sc-side h2 { font-size: calc(var(--u) * 7); line-height: 1; color: #ffe27a; -webkit-text-stroke: calc(var(--u) * 1.2) #14233f; paint-order: stroke fill; white-space: nowrap; }
+.sc-play p { margin: calc(var(--u) * 1.4) 0 calc(var(--u) * 2); font-size: calc(var(--u) * 3.7); text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+.sc-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--u) * 1.2); }
+.sc-list span { height: calc(var(--u) * 11); border-radius: calc(var(--u) * 2); background: rgba(8,14,50,.45); border: 2px solid rgba(255,255,255,.22); }
+.sc-list :is(img, svg) { height: calc(var(--u) * 6); width: auto; max-width: 92%; object-fit: contain; }
+.sc-list .chest-svg { height: calc(var(--u) * 8.4); }
+.sc-list b { font-size: calc(var(--u) * 2.8); margin-top: 1px; }
+.sc :is(.sc-all, .sc-go) { --a: #7be24a; --b: #35ad28; --d: #1d7a17; min-width: 0; width: 100%; margin-top: calc(var(--u) * 2.4); padding: calc(var(--u) * 1.9) 6px calc(var(--u) * 1.7); font-size: calc(var(--u) * 4); line-height: 1.1; color: #fff; border: 3px solid #14233f; border-radius: calc(var(--u) * 2.4); cursor: pointer; white-space: nowrap;
+  background: linear-gradient(var(--a), var(--b)); box-shadow: inset 0 3px 0 rgba(255,255,255,.42), 0 5px 0 #14233f; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+.sc :is(.sc-all, .sc-go):active { transform: translateY(3px); box-shadow: inset 0 3px 0 rgba(255,255,255,.42), 0 2px 0 #14233f; }
+.sc .sc-all { --a: #6f7fd8; --b: #4450a8; }
+.sc .sc-go.more { --a: #ffd75e; --b: #ee8414; }
+.sc .sc-go.small { --a: #7d8bb8; --b: #4d5a86; font-size: calc(var(--u) * 3.2); padding: calc(var(--u) * 1.2) 6px; }
+.sc-go img { height: 1.1em; width: auto; vertical-align: -.2em; }
+.sc-prize { display: none; }
+.sc.done .sc-prize { display: block; }
+.sc.done .sc-play { display: none; }
+.sc-big { position: relative; height: calc(var(--u) * 25); animation: scBig .55s cubic-bezier(.2, 1.6, .4, 1) both; }
+.sc-big i { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 40); height: calc(var(--u) * 40); transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255,236,150,.85), transparent); }
+.sc-big :is(img, svg) { position: relative; height: calc(var(--u) * 20); width: auto; object-fit: contain; filter: drop-shadow(0 6px 6px rgba(0,0,0,.35)); }
+.sc-big .chest-svg { height: calc(var(--u) * 24); }
+.sc-big b { display: none; }
+.sc-prize h3 { font-size: calc(var(--u) * 5); line-height: 1.05; -webkit-text-stroke: calc(var(--u) * 1) #14233f; paint-order: stroke fill; }
+
+@keyframes scIn { from { opacity: 0; } }
+@keyframes scSpin { to { transform: rotate(360deg); } }
+@keyframes scCard { from { transform: translateY(90vh) rotate(-14deg); } }
+@keyframes scPop { from { transform: scale(.5); } }
+@keyframes scHit { to { transform: scale(1.05); box-shadow: 0 0 calc(var(--u) * 4) #ffe27a, inset 0 0 0 calc(var(--u) * .35) #fff; } }
+@keyframes scShow { 0%, 100% { transform: translate(-20%, 0) rotate(-12deg); } 25% { transform: translate(90%, -60%) rotate(10deg); } 50% { transform: translate(130%, 40%) rotate(-8deg); } 75% { transform: translate(240%, -50%) rotate(12deg); } }
+@keyframes scBig { from { transform: scale(.2); } }
+
+.still .sc :is(.sc-card, .sc-rays, .sc-cell, .sc-big, .sc-cell span) { animation: none !important; }
+body:has(> .sc) :is(#menu, #game), body:has(> .sc) > .panel-wrap { visibility: hidden; }
+.q-low .sc-rays { width: 120vmax; height: 120vmax; margin: -60vmax; animation: none !important; }
+.q-low .sc :is(.sc-frame, .sc-coin, .sc-big img) { filter: none; }

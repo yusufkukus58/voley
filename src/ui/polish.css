@@ -1,0 +1,177 @@
+/* Polish layer: entrances, shine, springy buttons, panels, VS and end card.
+   Only transform / opacity are animated, so it stays smooth on phones.
+   Everything here switches off for people who ask for less motion. */
+
+:root {
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --soft: cubic-bezier(.22, 1, .36, 1);
+}
+
+/* ---------- Lobby: everything arrives in order each time it is shown ---------- */
+#menu .modes-screen .lobby-top { animation: pDropIn .5s var(--soft) both; }
+#menu .modes-screen .modes button { animation: pPopIn .45s var(--spring) both; }
+#menu .modes-screen .modes button:nth-child(1) { animation-delay: .04s; }
+#menu .modes-screen .modes button:nth-child(2) { animation-delay: .09s; }
+#menu .modes-screen .modes button:nth-child(3) { animation-delay: .14s; }
+#menu .modes-screen .modes button:nth-child(4) { animation-delay: .19s; }
+
+/* Soft light dots drifting up behind the lobby */
+#menu::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 200%; pointer-events: none; z-index: -1; opacity: .55;
+  background:
+    radial-gradient(3px 3px at 12% 18%, #fff, transparent), radial-gradient(2px 2px at 28% 62%, #fff, transparent),
+    radial-gradient(3px 3px at 46% 34%, #fef08a, transparent), radial-gradient(2px 2px at 64% 80%, #fff, transparent),
+    radial-gradient(3px 3px at 82% 44%, #bae6fd, transparent), radial-gradient(2px 2px at 92% 12%, #fff, transparent),
+    radial-gradient(3px 3px at 6% 88%, #fef08a, transparent), radial-gradient(2px 2px at 54% 6%, #bae6fd, transparent);
+  background-size: 100% 50%; animation: pDrift 26s linear infinite; }
+#menu.picking::before { opacity: .3; }
+
+/* ---------- Mode buttons: glass top, light sweep, springy touch ---------- */
+#menu .modes button { position: relative; overflow: hidden; isolation: isolate;
+  transition: transform .22s var(--spring), filter .15s, box-shadow .2s; }
+#menu .modes button::before { content: ''; position: absolute; inset: 0 0 52% 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,0)); }
+#menu .modes button::after { content: ''; position: absolute; top: -60%; bottom: -60%; left: 0; width: 34%; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent);
+  transform: translateX(-160%) skewX(-22deg); animation: pSweep 6s ease-in-out infinite; }
+#menu .modes button:nth-child(2)::after { animation-delay: .7s; }
+#menu .modes button:nth-child(3)::after { animation-delay: 1.4s; }
+#menu .modes button:nth-child(4)::after { animation-delay: 2.1s; }
+#menu .modes button b, #menu .modes button small { position: relative; }
+#menu .modes button:hover { transform: translateY(-4px) scale(1.035); filter: brightness(1.08) saturate(1.08); }
+#menu .modes button:active { transform: translateY(2px) scale(.96); filter: brightness(.95); transition-duration: .06s; }
+#menu .modes button:hover .pico { animation: pWiggle .5s ease-in-out; }
+
+/* PLAY breathes and shines; the three doors pop in after it */
+#menu .play-big { animation: pPopIn .5s .15s var(--spring) both, pPlay 2.2s 1s ease-in-out infinite; transition: filter .15s; }
+#menu .play-big::after { content: ''; position: absolute; top: -60%; bottom: -60%; left: 0; width: 22%; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+  transform: translateX(-160%) skewX(-22deg); animation: pSweep 3.6s ease-in-out infinite; }
+#menu .play-big:hover { filter: brightness(1.08); }
+#menu .play-big:active { filter: brightness(.92); }
+@keyframes pPlay { 50% { transform: scale(1.025); } }
+/* ---------- Top bar ---------- */
+#menu .lvl-star { animation: pTwinkle 3.2s ease-in-out infinite; }
+#menu .coins, #menu .league-pill, #menu .trophies-pill { position: relative; overflow: hidden; }
+#menu .modes-screen .coins::after { content: ''; position: absolute; top: -20%; bottom: -20%; left: 0; width: 30%; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+  transform: translateX(-200%) skewX(-22deg); animation: pSweep 5s 1.2s ease-in-out infinite; }
+#menu .gear-btn { transition: transform .35s var(--spring); }
+@media (max-width: 1080px) {
+  #menu .modes-screen .lobby-top { left: 8px; right: 8px; top: 6px; }
+  #menu .modes-screen .lobby-pills { gap: 5px; }
+  #menu .modes-screen .lobby-top :is(.league-pill, .coins, .trophies-pill) { padding-inline: 7px; }
+  #menu .modes-screen .lvl .xpbar { width: 86px; }
+  #menu .modes-screen .sn-pill-txt, #menu .modes-screen .tut-pill b { display: none; }
+  #menu .modes-screen .season-btn { margin-left: 6px; }
+}
+@media (max-width: 900px) {
+  #menu .modes-screen .lobby-top { zoom: .9; }
+}
+@media (max-width: 740px) {
+  #menu .modes-screen .lobby-top { zoom: .82; }
+  #menu .modes-screen .lvl .xpbar { display: none; }
+}
+#menu .gear-btn:hover { transform: rotate(60deg) scale(1.06); }
+
+
+/* ---------- Hero pick ---------- */
+#menu .pick-screen .pick-title { animation: pDropIn .45s var(--soft) both; }
+#menu .pick-screen .hero { animation: pSlideL .5s .05s var(--soft) both; }
+#menu .pick-screen .hero.rival, #menu .pick-screen .hero ~ .hero { animation-name: pSlideR; }
+#menu .pick-screen .grid .card { animation: pPopIn .35s var(--spring) both; }
+#menu .pick-screen .grid .card:nth-child(5n+1) { animation-delay: .08s; }
+#menu .pick-screen .grid .card:nth-child(5n+2) { animation-delay: .12s; }
+#menu .pick-screen .grid .card:nth-child(5n+3) { animation-delay: .16s; }
+#menu .pick-screen .grid .card:nth-child(5n+4) { animation-delay: .2s; }
+#menu .pick-screen .grid .card:nth-child(5n) { animation-delay: .24s; }
+#menu .card { transition: transform .2s var(--spring), box-shadow .2s; }
+#menu .card:hover { transform: translateY(-4px) scale(1.05); }
+#menu .card:active { transform: scale(.95); transition-duration: .06s; }
+
+/* ---------- Pop-up panels ---------- */
+.panel-wrap { animation: pFade .22s ease-out both; backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
+.panel-wrap > .panel { animation: pPanelIn .42s var(--spring) both; }
+.panel::before { content: ''; position: absolute; left: 6%; right: 6%; top: 0; height: 46px; pointer-events: none; border-radius: 0 0 50% 50%;
+  background: radial-gradient(ellipse at 50% 0, rgba(255,255,255,.28), transparent 70%); }
+.panel h3 { position: relative; animation: pDropIn .45s .08s var(--soft) both; }
+.panel-x { transition: transform .25s var(--spring) !important; animation: pSpinIn .45s .12s var(--spring) both; }
+.panel-x:hover { transform: rotate(90deg) scale(1.1) !important; }
+.panel .claim:not(.off), .panel .kit-up { transition: transform .2s var(--spring), filter .15s; }
+.panel .claim:not(.off):hover, .panel .kit-up:hover { transform: translateY(-2px) scale(1.04); filter: brightness(1.08); }
+.panel .claim:not(.off):active, .panel .kit-up:active { transform: scale(.95); transition-duration: .06s; }
+
+/* ---------- VS intro: turning light rays, flash and a little shake when VS lands ---------- */
+#vs .vs-side::before { content: ''; position: absolute; left: 50%; top: 42%; width: 160vmax; height: 160vmax; margin: -80vmax 0 0 -80vmax;
+  pointer-events: none; opacity: .22; animation: pSpin 18s linear infinite;
+  background: repeating-conic-gradient(from 0deg, #fff 0deg 7deg, transparent 7deg 22deg);
+  -webkit-mask: radial-gradient(circle, #000 8%, transparent 46%); mask: radial-gradient(circle, #000 8%, transparent 46%); }
+#vs .left::before { left: 46%; }
+#vs .right::before { left: 54%; animation-direction: reverse; }
+#vs .vs-side > * { position: relative; }
+#vs .left { z-index: 1; } /* so the right half never covers the left name */
+#vs .vs-text, #vs .vs-sub { z-index: 2; }
+#vs::after { content: ''; position: absolute; inset: 0; background: #fff; pointer-events: none; opacity: 0; animation: pFlash .5s .42s ease-out forwards; }
+#vs { animation: pShake .4s .42s both; }
+#vs.out { animation: vsOut .3s forwards; }
+#vs .vs-text { filter: drop-shadow(0 0 18px rgba(255,204,46,.6)); }
+
+/* ---------- In-match HUD ---------- */
+#hud .score { transition: transform .25s var(--spring); }
+#hud .score span.bump { animation: pScoreHit .5s var(--spring); }
+#hud .banner:not(.over) { animation: pBannerIn .5s var(--spring) both; }
+#hud .pause-card { animation: pPanelIn .38s var(--spring) both; }
+#hud .pause-card button { transition: transform .2s var(--spring), filter .15s; }
+#hud .pause-card button:hover { transform: translateY(-2px) scale(1.03); filter: brightness(1.08); }
+#hud .pause-card button:active { transform: scale(.96); transition-duration: .06s; }
+
+/* ---------- Match end card ---------- */
+#hud .banner.over { animation: pFade .25s ease-out both; }
+.summary-card { position: relative; isolation: isolate; animation: pPanelIn .55s .05s var(--spring) both; }
+.summary-card.win::before { content: ''; position: absolute; left: 50%; top: 18%; width: 900px; height: 900px; margin: -450px 0 0 -450px; z-index: -1;
+  pointer-events: none; opacity: .5; animation: pSpin 20s linear infinite;
+  background: repeating-conic-gradient(from 0deg, rgba(255,224,102,.55) 0deg 8deg, transparent 8deg 24deg);
+  -webkit-mask: radial-gradient(circle, #000 10%, transparent 50%); mask: radial-gradient(circle, #000 10%, transparent 50%); }
+.summary-card .sum-title { animation: pTitleIn .6s .2s var(--spring) both; }
+.summary-card .sum-score { animation: pPopIn .45s .32s var(--spring) both; }
+.summary-card .sum-stats span, .summary-card .sum-rewards > * { animation: pPopIn .4s var(--spring) both; }
+.summary-card .sum-stats span:nth-child(1) { animation-delay: .42s; }
+.summary-card .sum-stats span:nth-child(2) { animation-delay: .48s; }
+.summary-card .sum-stats span:nth-child(3) { animation-delay: .54s; }
+.summary-card .sum-stats span:nth-child(4) { animation-delay: .6s; }
+.summary-card .sum-rewards > :nth-child(1) { animation-delay: .62s; }
+.summary-card .sum-rewards > :nth-child(2) { animation-delay: .7s; }
+.summary-card .sum-rewards > :nth-child(3) { animation-delay: .78s; }
+.summary-card .sum-rewards > :nth-child(4) { animation-delay: .86s; }
+#hud .summary-card .actions { animation: pFadeUp .4s .8s var(--soft) both; }
+#hud .actions button { transition: transform .2s var(--spring), filter .15s; }
+#hud .actions button:hover { transform: translateY(-3px) scale(1.04); filter: brightness(1.08); }
+#hud .actions button:active { transform: scale(.95); transition-duration: .06s; }
+
+/* ---------- Keyframes ---------- */
+@keyframes pDropIn { from { transform: translateY(-26px); opacity: 0; } }
+@keyframes pTitleIn { from { transform: translateY(-34px) scale(.6) rotate(-4deg); opacity: 0; } }
+@keyframes pFloat { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-6px) rotate(-.8deg); } }
+@keyframes pSlideL { from { transform: translateX(-46px); opacity: 0; } }
+@keyframes pSlideR { from { transform: translateX(46px); opacity: 0; } }
+@keyframes pPopIn { from { transform: translateY(14px) scale(.72); opacity: 0; } }
+@keyframes pFadeUp { from { transform: translateY(14px); opacity: 0; } }
+@keyframes pFade { from { opacity: 0; } }
+@keyframes pDockIn { from { transform: translate(-50%, 140%); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+@keyframes pDrift { to { transform: translateY(-50%); } }
+@keyframes pSweep { 0% { transform: translateX(-160%) skewX(-22deg); } 22%, 100% { transform: translateX(420%) skewX(-22deg); } }
+@keyframes pWiggle { 25% { transform: rotate(-12deg) scale(1.15); } 60% { transform: rotate(8deg) scale(1.1); } }
+@keyframes pTwinkle { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.08) rotate(8deg); } }
+@keyframes pBeat { 0%, 60%, 100% { transform: scale(1); } 20% { transform: scale(1.2); } 40% { transform: scale(.95); } }
+@keyframes pPanelIn { from { transform: translateY(26px) scale(.86); opacity: 0; } }
+@keyframes pSpinIn { from { transform: rotate(-180deg) scale(0); } }
+@keyframes pSpin { to { transform: rotate(360deg); } }
+@keyframes pFlash { 0% { opacity: .75; } 100% { opacity: 0; } }
+@keyframes pShake { 0%, 100% { transform: none; } 20% { transform: translate(-7px, 4px); } 40% { transform: translate(6px, -5px); } 60% { transform: translate(-4px, 2px); } 80% { transform: translate(2px, -1px); } }
+@keyframes pScoreHit { 0% { transform: scale(1); } 35% { transform: scale(1.75) rotate(-6deg); color: #f59e0b; } 100% { transform: scale(1); } }
+@keyframes pBannerIn { 0% { transform: translate(-50%, -50%) scale(.3) rotate(-8deg); opacity: 0; } 60% { transform: translate(-50%, -50%) scale(1.08) rotate(1deg); opacity: 1; } }
+
+/* Less motion asked for: drop the screen shake and the big turning rays; the rest is small and short. */
+.still {
+  #vs, #vs .vs-side::before, .summary-card.win::before { animation: none !important; }
+  #vs.out { animation: vsOut .3s forwards !important; }
+}

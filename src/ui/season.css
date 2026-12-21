@@ -1,0 +1,80 @@
+/* Season road (season.js). --a, --b: the season's two colors. */
+
+/* Lobby pill beside the level bar */
+#menu .season-btn { position: relative; min-width: 0; margin-left: 12px; padding: 0; border: 0; border-radius: 15px; background: none; box-shadow: none; animation: pPopIn .45s .3s var(--spring) both; transition: transform .2s var(--spring), filter .15s; }
+#menu .season-btn:hover { transform: translateY(-2px) scale(1.03); filter: brightness(1.08); }
+#menu .season-btn:active { transform: translateY(2px) scale(.97); }
+.sn-pill { display: flex; align-items: center; gap: 8px; height: 42px; box-sizing: border-box; padding: 0 12px 0 5px; border-radius: 15px; border: 3px solid #fff; color: #fff;
+  background: linear-gradient(180deg, rgba(255,255,255,.35), transparent 48%), linear-gradient(100deg, var(--a), var(--b)); box-shadow: 0 4px 0 rgba(8,20,35,.5), 0 8px 16px rgba(0,0,0,.25); }
+.sn-ico { font-style: normal; font-size: 23px; line-height: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); } .sn-ico .pico { height: 32px; display: block; }
+.sn-pill-txt { display: flex; flex-direction: column; gap: 3px; text-align: left; }
+#menu .sn-pill-txt b { font-family: 'Lilita One', 'Fredoka', sans-serif; font-weight: 400; font-size: 14px; line-height: 1; letter-spacing: .3px; white-space: nowrap; -webkit-text-stroke: 3px #14233f; paint-order: stroke fill; }
+.sn-mini { display: block; height: 8px; min-width: 92px; border-radius: 99px; overflow: hidden; background: rgba(8,16,32,.6); }
+.sn-mini i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(180deg, #fff0a8, #ffb81c); }
+.sn-pill em { font-style: normal; font-weight: 700; font-size: 13px; padding: 1px 8px; border-radius: 99px; background: rgba(8,20,35,.5); }
+#menu .season-btn u { position: absolute; right: -8px; top: -9px; min-width: 22px; box-sizing: border-box; padding: 2px 6px; border-radius: 99px; border: 2px solid #fff; background: #ef4444; color: #fff; font-size: 12px; font-weight: 700; line-height: 1.2; text-decoration: none; text-align: center; }
+#menu .season-btn u.new { background: #ffcc2e; color: #14233f; rotate: 6deg; }
+
+/* The panel */
+.panel-wrap .season-panel { width: min(1010px, 95vw); --p1: var(--a); --p2: var(--b); --f1: color-mix(in srgb, var(--a) 16%, #fff); --f2: color-mix(in srgb, var(--a) 60%, #fff); --r1: #ffd95a; --r2: #f08a12; }
+.season-panel .panel-body { gap: 10px; overflow-x: hidden; }
+.sn-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+.sn-star { display: flex; align-items: center; gap: 10px; } .sn-star.right { justify-content: flex-end; text-align: right; }
+.sn-star > img { width: clamp(70px, 17vh, 112px); height: clamp(70px, 17vh, 112px); object-fit: contain; filter: drop-shadow(0 6px 6px rgba(0,0,0,.4)); animation: wkHop 1.7s ease-in-out infinite; }
+.sn-star div { display: flex; flex-direction: column; gap: 2px; }
+.sn-star small { font-size: 12px; font-weight: 700; color: #ffe9a0; letter-spacing: .4px; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.sn-star b { font-family: 'Lilita One', 'Fredoka', sans-serif; font-weight: 400; font-size: clamp(17px, 3.6vh, 24px); line-height: 1; -webkit-text-stroke: 4px #14233f; paint-order: stroke fill; }
+.sn-mid { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; }
+.sn-left { padding: 3px 12px; border-radius: 99px; background: rgba(8,20,35,.55); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.sn-points { font-family: 'Lilita One', 'Fredoka', sans-serif; font-weight: 400; font-size: clamp(22px, 5vh, 34px); line-height: 1.05; color: #ffe27a; -webkit-text-stroke: 5px #14233f; paint-order: stroke fill; }
+.sn-next { font-size: 13.5px; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+
+/* The road: a filled line with a numbered knot under every prize */
+.sn-scroll { overflow-x: auto; overflow-y: hidden; margin: 0 -16px; padding: 12px 16px 10px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.5) transparent; background: rgba(8,16,32,.3); box-shadow: inset 0 3px 10px rgba(8,16,32,.4); }
+.sn-road { --w: 112px; position: relative; display: flex; width: calc(var(--w) * 20); }
+.sn-line { position: absolute; left: calc(var(--w) * -.5); width: calc(var(--w) * 20); bottom: 9px; height: 16px; box-sizing: border-box; border-radius: 99px; border: 3px solid #fff; background: rgba(8,16,32,.75); overflow: hidden; }
+.sn-line i { display: block; height: 100%; width: calc(var(--w) * var(--at)); background: linear-gradient(180deg, #fff3b8, #ffc12e 50%, #f39a12); transition: width .5s; }
+.panel .sn-step { position: relative; flex: none; width: var(--w); min-width: 0; padding: 0 5px; display: flex; flex-direction: column; align-items: center; gap: 9px; border: 0; background: none; box-shadow: none; color: #fff; font: inherit; cursor: pointer; }
+.sn-box { position: relative; width: 100%; height: clamp(88px, 19vh, 112px); box-sizing: border-box; padding: 6px 4px; border-radius: 17px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  border: 3px solid rgba(255,255,255,.3); background: linear-gradient(180deg, rgba(255,255,255,.24), rgba(255,255,255,.05) 52%, transparent), rgba(8,18,36,.45); box-shadow: 0 4px 0 rgba(6,12,26,.45); }
+.sn-box > img, .sn-box > svg { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0,0,0,.35)); }
+.sn-box > span { font-size: 13px; font-weight: 700; line-height: 1.05; text-align: center; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+.sn-step.big .sn-box { border-color: #ffd75e; background: radial-gradient(circle at 50% 38%, rgba(255,240,170,.75), transparent 62%), linear-gradient(180deg, #a65cf0, #4a1c90); }
+.sn-step.big .sn-box > img { width: 62px; height: 62px; }
+.sn-cards { position: relative; width: 38px; height: 48px; border-radius: 8px; border: 3px solid #fff; box-sizing: border-box; background: linear-gradient(180deg, var(--a), var(--b)); box-shadow: 6px 3px 0 -1px rgba(255,255,255,.55); rotate: -6deg; display: flex; align-items: center; justify-content: center; }
+.sn-cards img { width: 34px; height: 34px; object-fit: contain; }
+.sn-step > b { position: relative; width: 34px; height: 34px; box-sizing: border-box; border-radius: 50%; border: 3px solid #fff; background: #14233f; display: flex; align-items: center; justify-content: center; font-family: 'Lilita One', 'Fredoka', sans-serif; font-weight: 400; font-size: 15px; }
+.sn-step.next > b { background: #ffcc2e; color: #14233f; } .sn-step.next .sn-box { border-color: #ffe27a; }
+.sn-step.got .sn-box { opacity: .55; } .sn-step.got > b { background: #4fbf3a; }
+.sn-step.ready .sn-box { border-color: #d9ffb0; box-shadow: 0 4px 0 rgba(6,12,26,.45), 0 0 20px rgba(170,255,120,.75); animation: pnHop 1.5s ease-in-out infinite; }
+.sn-step.ready > b { background: #4fbf3a; box-shadow: 0 0 12px #b6ff8a; }
+.sn-box em { position: absolute; right: -5px; top: -9px; padding: 2px 9px; border-radius: 99px; border: 2px solid #14233f; background: linear-gradient(180deg, #a8f07c, #3fa12a); font-style: normal; font-size: 12px; font-weight: 700; text-shadow: 0 1px 0 rgba(8,16,32,.5); }
+.sn-step.nope .sn-box { animation: snNope .3s; }
+.sn-step.pop .sn-box { animation: snPop .5s var(--spring); }
+@keyframes snNope { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes snPop { 0% { transform: scale(.7); opacity: 1; filter: brightness(2.2); } 55% { transform: scale(1.12); opacity: 1; } }
+.sn-foot { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 40px; font-size: 13px; font-weight: 600; text-align: center; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.sn-foot .claim { flex: none; padding: 8px 20px; font-size: 16px; }
+.sn-foot [hidden] { display: none; }
+
+.sum-season { align-self: center; padding: 4px 16px; border-radius: 99px; border: 2px solid #ffcc2e; background: linear-gradient(90deg, #7b3ff2, #d0469a); font-size: 14px; font-weight: 700; }
+
+@media (max-height: 500px) {
+  #menu .season-btn { margin-left: 8px; }
+  .sn-pill { height: 32px; padding: 0 8px 0 3px; gap: 5px; border-width: 2px; border-radius: 11px; }
+  .sn-ico { font-size: 17px; } .sn-ico .pico { height: 24px; }
+  #menu .sn-pill-txt b { font-size: 11px; } .sn-mini { height: 6px; min-width: 70px; } .sn-pill em { font-size: 11px; padding: 0 6px; }
+  #menu .season-btn u { font-size: 10px; min-width: 18px; padding: 1px 4px; }
+  .season-panel .panel-body { gap: 6px; }
+  .sn-star > img { width: 54px; height: 54px; } .sn-star small { font-size: 10px; } .sn-star b { font-size: 15px; }
+  .sn-left { font-size: 11px; padding: 2px 10px; } .sn-next { font-size: 11.5px; } .sn-points { font-size: 20px; }
+  .sn-road { --w: 90px; } .sn-scroll { margin: 0 -12px; padding: 10px 12px 6px; }
+  .sn-box { height: 78px; gap: 3px; border-radius: 13px; } .sn-box > img, .sn-box > svg { width: 34px; height: 34px; } .sn-step.big .sn-box > img { width: 46px; height: 46px; } .sn-box > span { font-size: 11px; }
+  .sn-cards { width: 30px; height: 37px; } .sn-cards img { width: 26px; height: 26px; }
+  .panel .sn-step { gap: 6px; } .sn-step > b { width: 27px; height: 27px; font-size: 12.5px; border-width: 2px; } .sn-line { bottom: 7px; height: 13px; border-width: 2px; }
+  .sn-foot { font-size: 11px; min-height: 0; } .sn-foot .claim { padding: 5px 14px; font-size: 13px; }
+  .sum-season { font-size: 12px; padding: 2px 12px; }
+}
+/* Not enough room beside a visible tutorial button: only icon and step */
+@media (max-width: 900px) { #menu .tut-pill:not([hidden]) + .season-btn .sn-pill-txt { display: none; } #menu .lvl:has(.tut-pill:not([hidden])) .xpbar { width: 96px; } }
+@media (max-width: 680px) { #menu .season-btn .sn-pill-txt { display: none; } .sn-star > div { display: none; } }

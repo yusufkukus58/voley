@@ -3,6 +3,7 @@ import { clamp } from './physics.js';
 import { BAD_COLOR } from '../entities/powerups.js';
 import { aimShot, openSpot } from '../entities/player.js';
 import { L, superName } from './i18n.js';
+import { superCut } from '../ui/superCut.js';
 
 // Super bar, full-bar signature supers (with their level 5 evolutions) and half-bar mini moves.
 const S = CONFIG.supers;
@@ -51,6 +52,7 @@ export function fillPower(g, dt) {
       const [base, ...mods] = FILL[e] ?? [];
       if (base) add += S[base] + mods.reduce((a, m) => a + p.mod(m), 0);
     }
+    if (g.arenaEvents?.sugar) add *= 2.5;
     p.power = Math.min(1, p.power + add * (1 + p.mod('fill')));
   }
 }
@@ -284,6 +286,61 @@ const ACTIONS = {
       strike(g, p, p.evo && aim ? AIM[aim + 1] : openSpot(rivals), 18, -10, 1.2);
     }, () => { p.power = Math.max(p.power, 0.6); }); // the point ended first: most of the bar back
   },
+
+  honeyTrap({ g, p, rivals }) {
+    for (const r of rivals) {
+      r.vx = 0;
+      g.fx.ring(r.x, 0.2);
+      for (let k = 0; k < 3; k++) g.fx.sparks(r.x, r.y + 0.3 + k * 0.5, 0xffb300);
+    }
+    g.sound('honey');
+    if (p.evo) later(g, 1.2, () => { pull(g, p, 0xffb300); g.sound('buzz'); });
+  },
+
+  iceSlide({ g, p, rivals }) {
+    for (const r of rivals) {
+      g.fx.ring(r.x, 0.15);
+      for (let k = -2; k <= 2; k++) g.fx.sparks(r.x + k * 0.7, 0.3, 0xbfeaff);
+    }
+    g.sound('freeze');
+    if (ownSide(g, p)) strike(g, p, openSpot(rivals), 17, -5, 1);
+    if (p.evo) {
+      later(g, 1, () => {
+        for (const r of rivals) {
+          r.addEffect('freeze', 'freeze', 1, 0.8);
+          g.fx.sparks(r.x, r.y + 1, 0xffffff);
+        }
+        g.sound('freeze');
+      });
+    }
+  },
+
+  // Half of each rival's energy flies over to the fox (it keeps at most 60%, so no endless chain).
+  foxTheft({ g, p, rivals, T }) {
+    let loot = 0;
+    for (const r of rivals) {
+      const part = r.power * 0.5;
+      r.power -= part;
+      loot += part;
+      g.fx.beam(r.x, r.y + 0.9, p.x, p.y + 0.9, 0xffb347);
+      g.fx.sparks(r.x, r.y + 0.9, 0xffe08a);
+    }
+    p.power = Math.min(0.6, p.power + loot);
+    g.fx.ring(p.x, p.y + 0.8);
+    g.sound('powerup');
+    if (ownSide(g, p)) strike(g, p, openSpot(rivals), 15, -5, 0.9);
+    if (p.evo) p.addEffect('decoy', 'decoy', 1, 6 * T);
+  },
+
+  creamBomb({ g, p, rivals }) {
+    for (const r of rivals) {
+      g.fx.sparks(r.x, r.y + 0.8, 0xffffff);
+      g.fx.confetti(r.x, 0xff9ec4);
+      if (p.evo) r.addEffect('slip', 'slip', 1, 5);
+    }
+    g.sound('cream');
+    if (ownSide(g, p)) strike(g, p, openSpot(rivals), 16, -7, 1);
+  },
 };
 
 // ---------------------------------------------------------------- triggers
@@ -319,6 +376,10 @@ export function trySuper(g, i, aim = 0) {
   g.view.zoomPunch?.(p.evo ? 1.3 : 1.15);
   g.sound('super');
   g.hud.flash(hex(blob.color));
+  if (g.mode !== 'demo') {
+    g.freeze = Math.max(g.freeze, 0.34); // nobody misses the ball behind the splash
+    superCut({ blob, icon: sp.icon, name: superName(blob.super, sp.name), portrait: g.menu.portraits[blob.id], right: p.side > 0 });
+  }
   const at = g.view.toScreen(p.x, p.height + 1.6);
   g.hud.toast(`${sp.icon} ${superName(blob.super, sp.name)}${p.evo ? ' ★' : ''}!`, hex(blob.color), at.x, at.y);
 
@@ -327,7 +388,9 @@ export function trySuper(g, i, aim = 0) {
     const r = g.view.toScreen(rivals[0].x, rivals[0].height + 1.2);
     const msg = curseFx[0] === 'freeze'
       ? (rivals[0] === g.players[0] || g.mode === '2p' ? L('❄️ TUŞLARA BAS, BUZU KIR!', '❄️ MASH KEYS TO BREAK FREE!') : L('❄️ DONDU!', '❄️ FROZEN!'))
-      : L('🐌 YAVAŞLADI!', '🐌 SLOWED!');
+      : curseFx[0] === 'slip' ? L('🧊 AYAĞI KAYIYOR!', '🧊 SLIPPING!')
+        : curseFx[0] === 'tiny' ? L('🧁 MİNİCİK KALDI!', '🧁 SO TINY!')
+        : L('🐌 YAVAŞLADI!', '🐌 SLOWED!');
     setTimeout(() => g.hud.toast(msg, hex(BAD_COLOR), r.x, r.y), 220);
   }
   return 'super';

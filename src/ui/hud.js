@@ -1,3 +1,6 @@
+import { ico } from './art.js';
+import { playRewards } from './rewardFly.js';
+import './hud.css';
 import { L, blobName, eventName } from '../core/i18n.js';
 
 const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
@@ -16,6 +19,8 @@ export class Hud {
         <span>0</span>
       </div>
       <div class="clock hidden"></div>
+      <div class="plate p1"><img alt=""><b></b></div>
+      <div class="plate p2"><img alt=""><b></b></div>
       <div class="rally-pill hidden"></div>
       <div class="event-pill hidden"></div>
       <div class="power p1"><b></b><span>${L('SÜPER · S', 'SUPER · S')}</span></div>
@@ -35,6 +40,7 @@ export class Hud {
         <span><b>SPACE</b> ${L('Manşet · Zıpla · Smaç (tek tuş)', 'Dig · Jump · Smash (one key)')}</span>
         <span><b>S / ▼</b> ${L('Süper', 'Super')}</span>
       </div>
+      <div class="boss-call"></div>
       <div class="flash"></div><div class="count"></div>
       <div class="banner hidden"></div>
       <div class="marker hidden">▲</div>
@@ -48,7 +54,10 @@ export class Hud {
           <button data-act="restart">${L('YENİDEN BAŞLAT ↻', 'RESTART ↻')}</button>
           <button data-act="menu">${L('ANA MENÜ', 'MAIN MENU')}</button>
           <p class="pause-hints">
-            ${L(
+            ${matchMedia('(pointer: coarse)').matches ? L(
+              '<b>Sağdaki büyük tuş</b> her şeyi yapar: manşet, zıplama, smaç<br>Havadayken basılı tut: smacı kendi vurur &nbsp;·&nbsp; 🟢 Ödül &nbsp;·&nbsp; 🔴 Tuzak!',
+              '<b>The big button</b> does it all: dig, jump, smash<br>Keep it down in the air: automatic smash &nbsp;·&nbsp; 🟢 Buff &nbsp;·&nbsp; 🔴 Trap!',
+            ) : L(
               '<b>SPACE</b> her şeyi yapar: top alçaksa manşet, yüksekse zıpla, havadayken smaç<br>Basılı tut: smacı kendi vurur &nbsp;·&nbsp; Tam zamanında ikinci kez bas: KUSURSUZ<br>Hareket: A/D veya ◀/▶ &nbsp;·&nbsp; S / ▼: Mini (yarım bar) / Süper (dolu bar)<br>İstersen: havada W / ▲ plase, geri basılıyken parmak pas<br>Blok: rakip vururken filede zıpla &nbsp;·&nbsp; 🟢 Ödül &nbsp;·&nbsp; 🔴 Tuzak! &nbsp;·&nbsp; 🟡 Top Modu',
               '<b>SPACE</b> does it all: dig a low ball, jump for a high one, smash in the air<br>Keep it down: automatic smash &nbsp;·&nbsp; Time a second press: PERFECT<br>Move: A/D or ◀/▶ &nbsp;·&nbsp; S / ▼: Mini (half bar) / Super (full bar)<br>Optional: W / ▲ in the air = tip, held back = set<br>Block: jump at the net while the rival attacks &nbsp;·&nbsp; 🟢 Buff &nbsp;·&nbsp; 🔴 Trap! &nbsp;·&nbsp; 🟡 Ball Mod',
             )}
@@ -59,12 +68,14 @@ export class Hud {
 
     this.scoreEls = this.root.querySelectorAll('.score span');
     this.clockEl = this.root.querySelector('.clock');
+    this.plateEls = [...this.root.querySelectorAll('.plate')];
     this.rallyEl = this.root.querySelector('.rally-pill');
     this.eventEl = this.root.querySelector('.event-pill');
     this.banner = this.root.querySelector('.banner');
     this.powerEls = [...this.root.querySelectorAll('.power')];
     this.readyEls = [...this.root.querySelectorAll('.ready')];
     this.flashEl = this.root.querySelector('.flash');
+    this.callEl = this.root.querySelector('.boss-call');
     this.countEl = this.root.querySelector('.count');
     this.fxRows = [this.root.querySelector('.fxrow.p1'), this.root.querySelector('.fxrow.p2')];
     this.midFxRow = this.root.querySelector('.fxrow.mid');
@@ -103,23 +114,42 @@ export class Hud {
   }
 
   // blobs: the two picked CONFIG.blobs entries (names and colors in the HUD).
-  // twoP: player 2 is a person (show their super key).
-  setPlayers(blobs, twoP = false) {
+  // twoP: player 2 is a person (show their super key). me: which side sits at this screen.
+  // portraits: { hero id: picture }.
+  setPlayers(blobs, twoP = false, me = 0, portraits = {}) {
     this.names = blobs.map((b) => (b.id ? blobName(b) : b.name));
     this.colors = blobs.map((b) => hex(b.color));
     this.scoreEls.forEach((el, i) => { el.style.color = this.colors[i]; });
+    this.colors.forEach((c, i) => this.root.style.setProperty(`--c${i + 1}`, c));
+    this.plateEls.forEach((el, i) => {
+      const img = el.firstElementChild;
+      const src = portraits[blobs[i].id] ?? '';
+      el.style.setProperty('--c', this.colors[i]);
+      el.classList.remove('cheer');
+      el.lastElementChild.textContent = this.names[i];
+      el.classList.toggle('long', this.names[i].length > 9);
+      img.hidden = !src;
+      if (src && img.getAttribute('src') !== src) img.src = src;
+    });
     this.powerEls.forEach((el, i) => el.style.setProperty('--c', this.colors[i]));
     this.powerEls[0].lastElementChild.textContent = twoP ? L('SÜPER · S', 'SUPER · S') : L('SÜPER · S/↓', 'SUPER · S/↓');
     this.powerEls[1].lastElementChild.textContent = twoP ? L('SÜPER · ↓', 'SUPER · ↓') : L('SÜPER', 'SUPER');
+    if (me === 1) {
+      const [a, b] = this.powerEls.map((el) => el.lastElementChild);
+      [a.textContent, b.textContent] = [b.textContent, a.textContent];
+    }
   }
 
   // Super bars beside the score (0..1 each); full bars glow and show the key.
   setPower(values) {
     values.forEach((v, i) => {
       const el = this.powerEls[i];
-      const w = `${Math.round(v * 100)}%`;
-      if (el.firstElementChild.style.width !== w) el.firstElementChild.style.width = w;
+      const w = v >= 1 ? 100 : Math.min(99, Math.floor(v * 100));
+      if (el.shown === w) return;
+      el.shown = w;
+      el.firstElementChild.style.transform = `scaleX(${w / 100})`;
       el.classList.toggle('full', v >= 1);
+      this.plateEls[i].classList.toggle('charged', v >= 1);
       el.classList.toggle('half', v >= 0.5 && v < 1);
     });
   }
@@ -130,7 +160,8 @@ export class Hud {
     el.classList.toggle('on', !!at);
     if (!at) return;
     if (el.dataset.key !== key) { el.dataset.key = key; el.textContent = `★ ${key}`; }
-    el.style.transform = `translate(${at.x}px, ${at.y}px) translate(-50%, -100%)`;
+    const t = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) translate(-50%, -100%)`;
+    if (el.moved !== t) { el.moved = t; el.style.transform = t; }
   }
 
   // Active power-up effects per player (and neutral ball effects in the center).
@@ -139,16 +170,48 @@ export class Hud {
       const key = effs.map((e) => `${e.kind}:${e.cls}`).join();
       if (row.dataset.key !== key) {
         row.dataset.key = key;
-        row.innerHTML = effs.map((e) => `<i class="${e.cls}"><span>${e.icon}</span></i>`).join('');
+        row.innerHTML = effs.map((e) => `<i class="${e.cls}"><span>${ico(e.icon)}</span></i>`).join('');
       }
-      effs.forEach((e, k) => row.children[k].style.setProperty('--p', e.frac.toFixed(3)));
+      effs.forEach((e, k) => {
+        const p = (Math.ceil(e.frac * 40) / 40).toFixed(3); // the ring is painted anew with each step
+        if (row.children[k].p !== p) { row.children[k].p = p; row.children[k].style.setProperty('--p', p); }
+      });
     };
     list.forEach((effs, i) => renderRow(this.fxRows[i], effs));
     renderRow(this.midFxRow, ballEffects);
   }
 
-  setPaused(on) {
+  setPaused(on, manual = false, assisted = false) {
+    const hints = this.pauseEl.querySelector('.pause-hints');
+    if (on && hints) {
+      this.standardHints ??= hints.innerHTML;
+      const touch = matchMedia('(pointer: coarse)').matches;
+      hints.innerHTML = assisted && touch ? L(
+        '<b>Solda kaydır</b> veya okları kullan.<br><b>Sağa bir kez dokun</b> ve top alçaksa manşet al, yüksekse zıplayıp smaç vur. Kusursuz smaç için havada tekrar dokun.',
+        '<b>Slide on the left</b> or use the arrows.<br><b>Tap the right side once</b> to dig a low ball or jump and smash a high one. Tap again in the air for a perfect smash.',
+      ) : manual && touch ? L(
+        'Sağ tuşla manşet al veya zıpla. Smaç için havadayken tekrar dokun. Blokçuyu aşmak için geriye basarak smaç vur.',
+        'Tap the right button to dig or jump. Tap again in the air to smash. Hold back while smashing to lob over a blocker.',
+      ) : manual ? L(
+        '<b>MANUEL</b> · A/D veya oklarla yürü. SPACE ile manşet al veya zıpla.<br>Havadayken tekrar SPACE ile smaç vur.<br>Blokçuyu aşmak için geriye basarak smaç vur.<br>W ile havada plase · S ile mini veya süper güç',
+        '<b>MANUAL</b> · Move with A/D or arrows. SPACE to dig or jump.<br>Press SPACE again in the air to smash.<br>Hold back while smashing to lob over a blocker.<br>W in the air to tip · S for mini or super',
+      ) : this.standardHints;
+    }
     this.pauseEl.classList.toggle('hidden', !on);
+  }
+
+  setPauseTitle(text) {
+    this.pauseEl.querySelector('h2').textContent = text;
+  }
+
+  // A boss announces its move: what it is, and what to do about it.
+  call(title, hint, color) {
+    const el = this.callEl;
+    el.innerHTML = `<b>${title}</b><span>${hint}</span>`;
+    el.style.setProperty('--c', color);
+    el.classList.remove('go');
+    void el.offsetWidth;
+    el.classList.add('go');
   }
 
   // Big 3-2-1-GO! in the middle of the screen ('' hides it).
@@ -162,6 +225,15 @@ export class Hud {
   }
 
   // Whole-screen color flash (super power).
+  // Slow motion: dark edges draw the eye to the hit.
+  focus(seconds) {
+    this.focusEl ??= this.flashEl.parentNode.appendChild(Object.assign(document.createElement('div'), { className: 'focus-fx' }));
+    this.focusEl.style.animationDuration = `${seconds + 0.35}s`;
+    this.focusEl.classList.remove('go');
+    void this.focusEl.offsetWidth;
+    this.focusEl.classList.add('go');
+  }
+
   flash(color) {
     this.flashEl.style.background = color;
     this.flashEl.classList.remove('go');
@@ -170,9 +242,19 @@ export class Hud {
   }
 
   // Timed match clock pill under the scoreboard (hidden in classic points mode).
-  setClock(show, seconds, overtime) {
+  setClock(show, seconds, overtime, lastBall = false) {
+    // Touching the page costs a phone time even when nothing changes: only when the clock says something new.
+    const now = !show ? '' : overtime ? 'ot' : lastBall ? 'last' : Math.ceil(Math.max(0, seconds));
+    if (now === this.clockNow) return;
+    this.clockNow = now;
     this.clockEl.classList.toggle('hidden', !show);
     if (!show) return;
+    if (lastBall) {
+      this.clockEl.textContent = L('SON TOP', 'LAST BALL');
+      this.clockEl.classList.add('ot');
+      this.clockEl.classList.remove('urgent');
+      return;
+    }
     if (overtime) {
       const otTxt = L('⚡ ALTIN SAYI', '⚡ GOLDEN POINT');
       if (this.clockEl.textContent !== otTxt) this.clockEl.textContent = otTxt;
@@ -184,7 +266,7 @@ export class Hud {
     const txt = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     if (this.clockEl.textContent !== txt) this.clockEl.textContent = txt;
     this.clockEl.classList.remove('ot');
-    this.clockEl.classList.toggle('urgent', s <= 10 && s > 0);
+    this.clockEl.classList.toggle('urgent', s <= 15 && s > 0);
   }
 
   setScores(scores) {
@@ -194,6 +276,12 @@ export class Hud {
       this.scoreEls[i].classList.remove('bump');
       void this.scoreEls[i].offsetWidth; // restart the CSS animation
       this.scoreEls[i].classList.add('bump');
+      if (s > 0) {
+        const plate = this.plateEls[i];
+        plate.classList.remove('cheer');
+        void plate.offsetWidth;
+        plate.classList.add('cheer');
+      }
     });
   }
 
@@ -211,9 +299,16 @@ export class Hud {
   }
 
   // Active Arena Live Event pill (Wind / Ice Rink / Lava Surge / Neon 2x Score).
-  setEvent(ev, theme = 'beach') {
-    this.eventEl.classList.toggle('hidden', !ev);
-    if (!ev) return;
+  // rule: text shown while there is no event (the rule of a special match).
+  setEvent(ev, theme = 'beach', rule = null) {
+    this.eventEl.classList.toggle('hidden', !ev && !rule);
+    if (!ev) {
+      if (rule && this.eventEl.textContent !== rule) {
+        this.eventEl.textContent = rule;
+        this.eventEl.style.borderColor = '#ffcc2e';
+      }
+      return;
+    }
     const nm = eventName(theme, ev.id, ev.name);
     const txt = `${ev.icon} ${nm} · ${Math.ceil(ev.t)}${L('sn', 's')}`;
     if (this.eventEl.textContent !== txt) this.eventEl.textContent = txt;
@@ -248,8 +343,10 @@ export class Hud {
 
   // Celebratory Golden Level-Up Ribbon (Kafa Topu 2 style).
   showLevelUp(level) {
+    if (this.held) { this.held.push(() => this.showLevelUp(level)); return; }
     this.lvlRibbon.innerHTML = `<div class="rib-stars">★ ★ ★</div><div class="rib-main">${L(`SEVİYE ATLADIN! · SV ${level}`, `LEVEL UP! · LV ${level}`)}</div>`;
     this.lvlRibbon.classList.remove('hidden');
+    this.onLevelUp?.();
     clearTimeout(this._ribT);
     this._ribT = setTimeout(() => this.lvlRibbon.classList.add('hidden'), 2400);
   }
@@ -281,7 +378,8 @@ export class Hud {
 
   // Juicy Match End Summary Card (score, highlights, rewards, optional 1-click Open Chest!).
   gameOver(winner, vsBot, reward = '', opts = {}) {
-    const win = !vsBot || winner === 0;
+    if (this.held) { this.held.push(() => this.gameOver(winner, vsBot, reward, opts)); return; }
+    const win = opts.win ?? (!vsBot || winner === 0);
     const title = opts.title ?? (vsBot
       ? (winner === 0 ? L('🏆 ZAFER!', '🏆 VICTORY!') : L('YENİLDİN', 'DEFEAT'))
       : L(`🏆 ${this.names[winner]} KAZANDI!`, `🏆 ${this.names[winner]} WINS!`));
@@ -313,19 +411,59 @@ export class Hud {
   }
 
   // Short text that floats up and fades at screen position (x, y) in CSS pixels.
+  // Floating labels. The same text twice (a block answered by a block) pops again in place
+  // of stacking, and at most 3 float at once so a busy rally stays readable.
   toast(text, color, x, y) {
+    this.toasts ??= [];
+    for (const old of this.toasts.filter((t) => t.textContent === text)) old.remove();
+    this.toasts = this.toasts.filter((t) => t.isConnected);
+    while (this.toasts.length >= 3) this.toasts.shift().remove();
     const el = document.createElement('div');
     el.className = 'toast';
     el.textContent = text;
     el.style.cssText = `left:${x}px;top:${y}px;color:${color}`;
     this.root.appendChild(el);
+    this.toasts.push(el);
     setTimeout(() => el.remove(), 1300);
+  }
+
+  // The match-end card (and the level-up ribbon) wait until the show is over.
+  holdCard() {
+    this.held = [];
+    this.hideBanner();
+    this.hideOnboardHints();
+  }
+
+  // side: 'left' | 'right' of the screen, null = middle.
+  releaseCard(side) {
+    const held = this.held ?? [];
+    this.held = null;
+    held.forEach((f) => f());
+    this.root.classList.toggle('beside', !!side);
+    this.banner.classList.toggle('left', side === 'left');
+    this.banner.classList.toggle('right', side === 'right');
+    document.body.classList.add('result');
+    // A long card on a low screen (phones) shrinks until every button is in reach.
+    const card = this.banner.querySelector('.summary-card');
+    if (card) {
+      card.style.zoom = 1;
+      const fit = Math.min(1, (innerHeight - 70) / card.offsetHeight);
+      if (fit < 1) card.style.zoom = fit;
+      playRewards(card);
+    }
+  }
+
+  dropCard() {
+    this.held = null;
+    this.root.classList.remove('beside');
+    document.body.classList.remove('result');
   }
 
   show(html, color, over) {
     this.banner.innerHTML = html;
     this.banner.style.color = color;
     this.banner.classList.toggle('over', over);
+    this.banner.classList.remove('left', 'right');
     this.banner.classList.remove('hidden');
   }
 
@@ -333,11 +471,24 @@ export class Hud {
     this.banner.classList.add('hidden');
   }
 
+  // The scoreboard turns see-through while the ball (screen x, y, radius r) is behind it.
+  seeBall(x, y, r) {
+    const now = performance.now();
+    if (!this.boardBox || now - this.boardAt > 1000) { // measured once a second, not every frame
+      this.boardAt = now;
+      this.boardBox = [...this.root.querySelectorAll('.score, .plate, .clock')]
+        .map((e) => e.getBoundingClientRect()).filter((q) => q.width);
+    }
+    const pad = r + 6;
+    const over = y + r > 0 && this.boardBox.some((q) => x > q.left - pad && x < q.right + pad && y < q.bottom + pad);
+    if (over !== this.ballBehind) this.root.classList.toggle('ball-behind', this.ballBehind = over);
+  }
+
   // x in CSS pixels where the ball is above the screen, or null to hide.
   ballMarker(x) {
     const show = Number.isFinite(x);
     this.marker.classList.toggle('hidden', !show);
-    if (show) this.marker.style.left = `${x}px`;
+    if (show) this.marker.style.transform = `translateX(${Math.round(x)}px) translateX(-50%)`;
   }
 
   setMuted(muted) {

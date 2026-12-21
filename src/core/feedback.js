@@ -1,6 +1,7 @@
 import { CONFIG } from '../config/config.js';
 import { TYPES, GOOD_COLOR, BAD_COLOR, NEUTRAL_COLOR } from '../entities/powerups.js';
 import { track } from './progress.js';
+import { calm } from './calm.js';
 import { L, blobName, powerupLabel } from './i18n.js';
 
 const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
@@ -8,9 +9,11 @@ const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
 // Game feel: turns things that happened (player events, points, power-ups)
 // into animation, particles, camera shake, sounds and popups. g: the Game.
 export function playerEvents(g) {
+  g.finale.replay.capture();
   g.players.forEach((p, i) => {
     for (const e of p.events) {
       g.views[i].onEvent(e);
+      g.online?.tell('e', i, e);
       g.sound(e);
       if (e === 'jump') g.fx.dust(p.x, 0.6);
       if (e === 'airJump') { g.fx.ring(p.x, p.y + 0.2); g.fx.dust(p.x, 0.5); }
@@ -20,14 +23,15 @@ export function playerEvents(g) {
       if (e === 'dig' || e === 'clutch') {
         if (i === 0) {
           track(g, 'digs');
+          if (g.matchStats) g.matchStats.digs++;
           if (e === 'clutch' && g.matchStats) g.matchStats.clutches++;
         }
         g.fx.dust(p.x, 0.9);
-        g.fx.ring(g.ball.x, g.ball.y);
+        if (e !== 'clutch') g.fx.ring(g.ball.x, g.ball.y);
         if (e === 'clutch') {
           g.slowMo = 0.22;
           g.view.zoomPunch?.(1.45);
-          g.fx.sparks(g.ball.x, g.ball.y, 0xffd54f);
+          g.fx.contact(g.ball, e, calm.matches);
           const at = g.view.toScreen(p.x, p.y + p.height + 0.9);
           g.hud.toast(L('🔥 EFSANE KURTARIŞ!', '🔥 CLUTCH SAVE!'), '#ffd54f', at.x, at.y);
           if (i > 0) g.botEmote?.(i, '🔥');
@@ -43,11 +47,18 @@ export function playerEvents(g) {
           if (e === 'perfect') track(g, 'perfect');
         }
         const perf = e === 'perfect';
-        g.fx.sparks(g.ball.x, g.ball.y, perf ? 0xffd54f : g.views[i].arm.sparkColor);
-        g.fx.ring(g.ball.x, g.ball.y);
+        g.fx.contact(g.ball, e, calm.matches);
         g.view.shake(CONFIG.fx.smashShake * (perf ? 1.55 : 1));
         if (perf) {
-          g.view.zoomPunch?.(1.35);
+          // The big moment: time slows down and the camera moves in on the hit.
+          const human = i === (g.me ?? 0) || g.mode === '2p';
+          const big = human && g.slowCd <= 0 && g.mode !== 'demo';
+          g.slowMo = Math.max(g.slowMo, big ? CONFIG.fx.perfectSlow : 0.14);
+          if (big) {
+            g.slowCd = CONFIG.fx.perfectSlowCd;
+            g.view.focus(g.ball.x, g.ball.y, CONFIG.fx.perfectSlow * 0.8);
+            g.hud.focus(CONFIG.fx.perfectSlow);
+          } else g.view.zoomPunch?.(1.35);
           const at = g.view.toScreen(g.ball.x, g.ball.y + 0.8);
           g.hud.toast(L('⚡ KUSURSUZ!', '⚡ PERFECT!'), '#ffd54f', at.x, at.y);
           if (i > 0 && Math.random() < 0.45) g.botEmote?.(i, '😎');
@@ -61,6 +72,7 @@ export function playerEvents(g) {
 
 // Volleyball moves beyond the smash: a label, sparks and a counter for quests / medals.
 const MOVES = {
+  lob: { text: ['AŞIRTMA!', 'LOB!'], color: '#86f3ff' },
   tip: { text: ['🪶 PLASE!', '🪶 TIP!'], color: '#f9a8d4', track: 'tips' },
   set: { text: ['🙌 PARMAK PAS', '🙌 SET'], color: '#a7f3d0' },
   block: { text: ['🖐️ BLOK!', '🖐️ BLOCK!'], color: '#7dd3fc', track: 'blocks' },
@@ -73,9 +85,9 @@ function specialMove(g, p, i, e) {
   const m = MOVES[e];
   const b = g.ball;
   if (i === 0 && m.track) track(g, m.track);
-  g.fx.ring(b.x, b.y);
+  if (e !== 'block' && e !== 'lob') g.fx.ring(b.x, b.y);
   if (e === 'block') {
-    g.fx.sparks(b.x, b.y, 0x7dd3fc);
+    g.fx.contact(b, e, calm.matches);
     g.view.shake(CONFIG.fx.smashShake * 1.3);
     g.freeze = CONFIG.smash.hitStop * 1.3;
     if (i === 0 && g.matchStats) g.matchStats.blocks++;
@@ -83,6 +95,14 @@ function specialMove(g, p, i, e) {
   const lift = e === 'combo' || e === 'electric' || e === 'crush' ? 1.7 : 0.8;
   const at = g.view.toScreen(b.x, b.y + lift);
   g.hud.toast(L(...m.text), m.color, at.x, at.y);
+}
+
+// The ball hit the sand at x, coming down at `speed`: sand flies, the harder the higher.
+export function splash(g, x, speed = 8) {
+  const power = Math.min(1, Math.max(0, (speed - 4) / 13));
+  g.fx.sandBurst(x, power);
+  if (power > 0.45) g.view.shake(CONFIG.fx.smashShake * (0.5 + power));
+  g.sound('sand');
 }
 
 // The serve (or first attack) landed untouched.
@@ -97,6 +117,7 @@ export function ace(g, p) {
 }
 
 export function point(g, scorer, pts = 1) {
+  g.finale.replay.scored(scorer, pts);
   g.showScores();
   g.hud.point(scorer, pts);
   g.sound('point');
@@ -167,11 +188,14 @@ export function hudEffects(g) {
 export function frameParticles(g) {
   const b = g.ball;
   const fast = Math.hypot(b.vx, b.vy) > CONFIG.ball.trailSpeed;
-  if (g.freeze > 0) return;
+  if (g.freeze > 0 || g.halted) return;
   if (fast && b.hot <= 0) g.fx.trail(b.x, b.y, b.trailColor);
   g.players.forEach((p, idx) => {
+    const puff = g.views[idx].puff;
+    g.views[idx].puff = null;
+    if (puff) g.fx.kick(p.x, -Math.sign(p.vx) * (puff === 'skid' ? -1 : 1), puff === 'skid' ? 1.6 : 0.8);
     if (p.effects.speed?.value > 1 && p.onGround && Math.abs(p.vx) > 4 && Math.random() < 0.3) g.fx.dust(p.x, 0.3);
-    const auraCol = g.views[idx]?.aura?.trailColor;
+    const auraCol = g.views[idx]?.goldTrail ? 0xffcf40 : g.views[idx]?.aura?.trailColor;
     if (auraCol && (Math.abs(p.vx) > 2.2 || !p.onGround) && Math.random() < 0.35) {
       g.fx.spawn(
         p.x + (Math.random() - 0.5) * 0.7,

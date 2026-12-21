@@ -2,57 +2,59 @@ import { L } from '../core/i18n.js';
 
 // Touch controls (phones/tablets only). They press the same key codes as
 // player 1's keyboard, so the game code does not know the difference.
-//   Left half of the screen: put a thumb down anywhere and slide left/right to move.
+//   Left half of the screen: two big arrows. A thumb anywhere on that half counts for the arrow on
+//   its side, and it can slide from one to the other without being lifted.
 //   Right half: tap anywhere. One action that digs, jumps or smashes by context
 //   (the big button shows which). A small TIP button appears while in the air.
-const DEAD = 12;   // px of slide before a move registers
-const MAX = 45;    // px the stick knob can travel; sliding further drags the stick along
+// Outside the arrows the thumb can start anywhere and reverse with a short slide.
+export function slideDirection(state, x) {
+  const delta = x - state.anchor;
+  if (Math.abs(delta) >= 12) {
+    state.dir = Math.sign(delta);
+    state.anchor = x;
+  } else if (delta * state.dir > 0) state.anchor = x;
+  return state.dir;
+}
 
 export function createTouchControls(input) {
   if (!window.matchMedia('(pointer: coarse)').matches) return null;
 
-  // Movement zone with a floating stick.
+  // Movement: the newest finger on the zone decides, lifting it gives way to the one before.
   const zone = el('div', 'touch-pad touch-zone', document.body);
-  const base = el('div', 'stick', zone);
-  const knob = el('div', 'knob', base);
-  let id = null;
-  let x0 = 0;
-
-  const setMove = (dx) => {
-    knob.style.transform = `translateX(${dx}px)`;
-    (dx < -DEAD ? input.press : input.release).call(input, 'KeyA');
-    (dx > DEAD ? input.press : input.release).call(input, 'KeyD');
+  const arrows = [-1, 1].map((dir) => {
+    const b = el('div', `move-btn ${dir < 0 ? 'left' : 'right'}`, zone);
+    b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M16.5 4.2v15.6a1.3 1.3 0 0 1-2 1.1L4 13.1a1.3 1.3 0 0 1 0-2.2l10.5-7.8a1.3 1.3 0 0 1 2 1.1z"/></svg>';
+    return b;
+  });
+  const fingers = new Map();
+  const setMove = () => {
+    const dir = [...fingers.values()].at(-1)?.dir ?? 0;
+    input[dir < 0 ? 'press' : 'release']('KeyA');
+    input[dir > 0 ? 'press' : 'release']('KeyD');
+    arrows[0].classList.toggle('on', dir < 0);
+    arrows[1].classList.toggle('on', dir > 0);
   };
   zone.addEventListener('pointerdown', (e) => {
-    if (id !== null) return;
     e.preventDefault();
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
-    id = e.pointerId;
-    x0 = e.clientX;
-    base.classList.add('on');
-    base.style.left = `${e.clientX}px`;
-    base.style.top = `${e.clientY}px`;
+    fingers.delete(e.pointerId);
+    const x = e.clientX;
+    const edge = arrows[1].offsetLeft + arrows[1].offsetWidth;
+    const middle = (arrows[0].offsetLeft + edge) / 2;
+    const dir = x > edge + 18 ? 0 : x < middle ? -1 : 1;
+    fingers.set(e.pointerId, { dir, anchor: x });
+    setMove();
   });
   zone.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== id) return;
-    let dx = e.clientX - x0;
-    if (Math.abs(dx) > MAX) {
-      // Drag the stick so reversing direction is instant.
-      x0 = e.clientX - Math.sign(dx) * MAX;
-      dx = Math.sign(dx) * MAX;
-      base.style.left = `${x0}px`;
-    }
-    setMove(dx);
+    const state = fingers.get(e.pointerId);
+    if (!state) return;
+    const was = state.dir;
+    if (slideDirection(state, e.clientX) !== was) setMove();
   });
-  const end = (e) => {
-    if (e.pointerId !== id) return;
-    id = null;
-    setMove(0);
-    base.classList.remove('on');
-    base.style.left = base.style.top = '';
-  };
+  const end = (e) => { if (fingers.delete(e.pointerId)) setMove(); };
   zone.addEventListener('pointerup', end);
   zone.addEventListener('pointercancel', end);
+  zone.addEventListener('lostpointercapture', end);
 
   // Action button, compact DIG button, plus a SUPER button that appears when the bar is full.
   const actZone = el('div', 'touch-pad act-zone', document.body);
@@ -67,6 +69,7 @@ export function createTouchControls(input) {
   const supUp = () => input.release('TouchSuper');
   sup.addEventListener('pointerup', supUp);
   sup.addEventListener('pointercancel', supUp);
+  sup.addEventListener('lostpointercapture', supUp);
 
   const digBtn = el('button', 'touch-btn dig', pad);
   digBtn.textContent = L('PLASE', 'TIP');
@@ -79,20 +82,28 @@ export function createTouchControls(input) {
   const digUp = () => { input.release('TouchDig'); digBtn.classList.remove('on'); };
   digBtn.addEventListener('pointerup', digUp);
   digBtn.addEventListener('pointercancel', digUp);
+  digBtn.addEventListener('lostpointercapture', digUp);
 
   const btn = el('button', 'touch-btn action', pad);
   btn.textContent = L('ZIPLA', 'JUMP');
-  const up = () => { input.release('TouchAction'); btn.classList.remove('on'); };
+  const actionFingers = new Set();
+  const up = (e) => {
+    if (!actionFingers.delete(e.pointerId) || actionFingers.size) return;
+    input.release('TouchAction');
+    btn.classList.remove('on');
+  };
   for (const target of [actZone, btn]) {
     target.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+      actionFingers.add(e.pointerId);
       input.release('TouchAction'); // a second finger counts as a new press
       input.press('TouchAction');
       btn.classList.add('on');
     });
     target.addEventListener('pointerup', up);
     target.addEventListener('pointercancel', up);
+    target.addEventListener('lostpointercapture', up);
   }
 
   let shown = 'jump';
@@ -115,14 +126,11 @@ export function createTouchControls(input) {
       digBtn.classList.toggle('off', !air);
     },
     reset() {
-      id = null;
-      setMove(0);
-      base.classList.remove('on');
-      base.style.left = base.style.top = '';
+      fingers.clear();
+      actionFingers.clear();
+      setMove();
       btn.classList.remove('on');
       digBtn.classList.remove('on');
-      input.release('KeyA');
-      input.release('KeyD');
       input.release('TouchAction');
       input.release('TouchDig');
       input.release('TouchSuper');

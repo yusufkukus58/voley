@@ -92,6 +92,7 @@ export class Flame {
       }),
     );
     this.body.renderOrder = 6;
+    this.body.userData.glow = true;
     this.body.visible = false;
     scene.add(this.body);
 
@@ -146,10 +147,11 @@ export class Flame {
     }));
     this.points.frustumCulled = false;
     this.points.renderOrder = 5;
+    this.points.userData.glow = true;
     const size = new THREE.Vector2();
     this.points.onBeforeRender = (renderer) => {
       // Point size in pixels for a puff `size` meters wide.
-      this.points.material.uniforms.uScale.value = renderer.getDrawingBufferSize(size).y / 2;
+      this.points.material.uniforms.uScale.value = (renderer.getRenderTarget()?.height ?? renderer.getDrawingBufferSize(size).y) / 2;
     };
     scene.add(this.points);
   }

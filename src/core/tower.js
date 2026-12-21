@@ -5,6 +5,7 @@ import { playVs } from '../ui/vsScreen.js';
 import { pickCard } from '../ui/towerCards.js';
 import { rewardHtml } from './progress.js';
 import { L, blobName } from './i18n.js';
+import { ico } from '../ui/art.js';
 
 // KULE (Tower): endless climb. Short matches against tougher and tougher bots; after every
 // win you pick 1 of 3 cards that stay for the whole run. One defeat ends it.
@@ -39,14 +40,14 @@ export async function playFloor(g) {
   g.bossRound = boss;
   g.intro = true;
   g.hud.setVisible(false);
-  g.ceremony.stop();
+  g.finale.stop();
   g.hud.hideBanner();
   g.mode = level;
   g.applySetup(t.setup);
   document.body.classList.add('in-menu');
   const me = blobById(t.setup.p1);
   await playVs({
-    left: { ...me, name: blobName(me) },
+    left: { ...me, name: blobName(me), level: g.profile.blobLevel(me.id) },
     right: { ...rival, name: blobName(rival) },
     leftTag: L('SEN', 'YOU'),
     rightTag: boss ? L('👹 KULE BOSSU', '👹 TOWER BOSS') : L(`${t.floor}. KAT`, `FLOOR ${t.floor}`),
@@ -114,5 +115,5 @@ async function nextFloor(g) {
 function cardsHtml(cards) {
   const own = TOWER_CARDS.filter((c) => cards[c.id]);
   if (!own.length) return '';
-  return `<div class="tower-own">${own.map((c) => `<span title="${L(...c.name)}">${c.icon}${cards[c.id] > 1 ? `<b>×${cards[c.id]}</b>` : ''}</span>`).join('')}</div>`;
+  return `<div class="tower-own">${own.map((c) => `<span title="${L(...c.name)}">${ico(c.icon)}${cards[c.id] > 1 ? `<b>×${cards[c.id]}</b>` : ''}</span>`).join('')}</div>`;
 }

@@ -21,7 +21,7 @@ export class Input {
       if (!e.repeat) this.press(e.code);
     });
     window.addEventListener('keyup', (e) => this.release(e.code));
-    window.addEventListener('blur', () => this.down.clear());
+    window.addEventListener('blur', () => this.clearAll());
   }
 
   // Also called by on-screen touch buttons.
@@ -69,17 +69,19 @@ export class Input {
       mash: this.takeMash(index, singlePlayer),
       dig: b.dig.some((c) => this.consume(c)),
       super: b.super.some((c) => this.consume(c)),
-      action: b.action.some((c) => this.consume(c)),
+      touchAction: index === 0 && this.pressed.has('TouchAction'),
+      action: b.action.map((c) => this.consume(c)).some(Boolean),
     };
   }
 
   clearPressed() {
     this.pressed.clear();
+    this.presses.fill(0);
   }
 
   clearAll() {
     this.down.clear();
-    this.pressed.clear();
+    this.clearPressed();
   }
 
   // True once per key press.

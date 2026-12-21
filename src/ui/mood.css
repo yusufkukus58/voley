@@ -1,0 +1,68 @@
+/* Lobby light by arena (mood.js). --ma / --mb: the arena's two lamps. */
+@property --ma { syntax: '<color>'; inherits: true; initial-value: #ffe08a; }
+@property --mb { syntax: '<color>'; inherits: true; initial-value: #6fd3ff; }
+.mood { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; transition: --ma .7s, --mb .7s;
+  background:
+    radial-gradient(58% 78% at 8% 0, color-mix(in srgb, var(--ma) var(--lit, 56%), transparent), transparent 72%),
+    radial-gradient(58% 78% at 96% 100%, color-mix(in srgb, var(--mb) 54%, transparent), transparent 72%),
+    linear-gradient(180deg, transparent 62%, color-mix(in srgb, var(--mb) 26%, transparent)); }
+.mood[data-air=spark] { --lit: 30%; }
+#menu.picking .mood { opacity: .6; }
+.mood i { position: absolute; top: 0; width: 8px; height: 8px; border-radius: 50%; opacity: 0; background: #fff; will-change: transform;
+  animation: moodFall var(--t) var(--d) linear infinite; }
+
+/* Falling */
+.mood[data-air=snow] i { background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.8); }
+.mood[data-air=petal] i { width: 13px; height: 9px; border-radius: 80% 10% 80% 10%; background: linear-gradient(120deg, #ffd6e4, #ff8fb4); }
+/* Rising */
+.mood:is([data-air=ember], [data-air=spark], [data-air=pixel]) i { animation-name: moodRise; }
+.mood[data-air=ember] i { width: 6px; height: 6px; background: #ffd27a; box-shadow: 0 0 9px 3px #ff5a1c; }
+.mood[data-air=spark] i { width: 6px; height: 6px; background: #fff; box-shadow: 0 0 10px 3px var(--ma); }
+.mood[data-air=pixel] i { border-radius: 1px; background: var(--mb); box-shadow: 0 0 10px 2px var(--mb); }
+.mood[data-air=pixel] i:nth-child(odd) { background: var(--ma); box-shadow: 0 0 10px 2px var(--ma); }
+/* Staying: they light up and fade */
+.mood:is([data-air=star], [data-air=firefly]) i { animation-name: moodTwinkle; }
+.mood[data-air=star] i { width: 5px; height: 5px; box-shadow: 0 0 8px 2px var(--ma); }
+.mood[data-air=firefly] i { width: 7px; height: 7px; background: #f6ffb0; box-shadow: 0 0 12px 4px #cfe84a; }
+.mood i:nth-child(3n) { --y: 22vh; } .mood i:nth-child(3n+1) { --y: 55vh; } .mood i:nth-child(3n+2) { --y: 83vh; }
+
+@keyframes moodFall { 0% { transform: translate(0, -20px) scale(var(--s)); opacity: 0; } 10%, 85% { opacity: .9; } 100% { transform: translate(var(--x), 103vh) scale(var(--s)) rotate(420deg); opacity: 0; } }
+@keyframes moodRise { 0% { transform: translate(0, 103vh) scale(var(--s)); opacity: 0; } 12%, 60% { opacity: .9; } 100% { transform: translate(var(--x), 8vh) scale(calc(var(--s) * .4)); opacity: 0; } }
+@keyframes moodTwinkle { 0%, 100% { transform: translate(0, var(--y)) scale(calc(var(--s) * .5)); opacity: 0; } 50% { transform: translate(calc(var(--x) * .4), calc(var(--y) - 30px)) scale(var(--s)); opacity: 1; } }
+
+/* What the hero says when you tap it */
+@keyframes saySay { 0% { scale: 0; } 12% { scale: 1.15; } 20%, 84% { scale: 1; opacity: 1; } 100% { scale: .9; opacity: 0; } }
+@media (max-height: 500px) { .mood i:nth-child(n+11) { display: none; } }
+/* Candy land: colored sprinkles */
+.mood[data-air=sprinkle] i { width: 5px; height: 14px; border-radius: 9px; background: #ff5f97; }
+.mood[data-air=sprinkle] i:nth-child(3n) { background: #ffc02e; } .mood[data-air=sprinkle] i:nth-child(4n) { background: #59c9f5; } .mood[data-air=sprinkle] i:nth-child(5n) { background: #b883ff; }
+/* Slow devices (core/quality.js): fewer motes, no see-through blur */
+.q-low .mood i:nth-child(n+7) { display: none; }
+.q-low * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+/* ... and no endless shine: huge turning rays, sweeps and glowing shadows fill a phone's picture memory */
+.q-low #menu::before, .q-low #menu .modes button::after { display: none; }
+.q-low :is(#menu .lvl-star, #hud .power.full, #hud .plate.charged img) { animation: none; }
+.q-low #vs .vs-side::before { width: 70vmax; height: 70vmax; margin: -35vmax 0 0 -35vmax; animation: none; }
+.q-low .summary-card.win::before { animation: none; }
+.q-low #hud .plate.charged::before { filter: none; }
+.q-low #hud .plate.charged::after { display: none; }
+/* In a match: nothing that has to be painted again and again over the moving picture */
+.q-low #hud .focus-fx, .q-low #hud:has(.clock.urgent:not(.hidden))::before { display: none; }
+.q-low #hud .ready.on { animation: none; }
+.q-low #hud :is(.score, .plate, .clock, .power) { will-change: opacity; }
+.q-low #hud .power b { will-change: transform; }
+/* Supers on a phone: the splash, the toasts and the badges move as ready-made layers, without soft shadows */
+.q-low #cut, .q-low #cut > img, .q-low #hud :is(.toast, .ready, .flash) { will-change: transform, opacity; }
+.q-low #cut > img { filter: none; }
+.q-low #hud .ready, .q-low #hud .ready.on { box-shadow: none; animation: none; }
+
+/* A panel is open: the lobby behind it is not drawn, only its picture stays */
+body.q-low:has(> .panel-wrap) #menu > :is(.mood, .modes-screen) { visibility: hidden; transition: visibility 0s .3s; }
+
+/* Mobile: keep the selection border but avoid repainting shadows on every card. */
+@media (pointer: coarse) {
+  .q-low #menu .mood { transition: none; }
+  .q-low #menu .mood i:nth-child(n+4) { display: none; }
+  .q-low #menu .hc-shine, .q-low #menu .hc::after,
+  .q-low #menu .card.hcard.sel::after { animation: none !important; }
+}

@@ -32,6 +32,14 @@ export class Effects {
       return m;
     });
     this.nextRing = 0;
+    this.groundRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.78, 1, 40),
+      new THREE.MeshBasicMaterial({ color: 0xfff3d6, transparent: true, depthWrite: false }),
+    );
+    this.groundRing.rotation.x = -Math.PI / 2;
+    this.groundRing.position.y = 0.03;
+    this.groundRing.visible = false;
+    scene.add(this.groundRing);
     for (let i = 0; i < n; i++) {
       this.mesh.setMatrixAt(i, this.matrix.makeScale(0, 0, 0));
       this.mesh.setColorAt(i, this.color);
@@ -44,7 +52,63 @@ export class Effects {
       size: 0.16, life: 0.55, gravity: -6 });
   }
 
-  // Bright star burst at a smash contact.
+  // The ball slams into the sand: a crown of grains, a low cloud and a ring running over the ground.
+  // power: 0 soft .. 1 full smash.
+  sandBurst(x, power) {
+    const n = Math.round(20 + 44 * power);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.4;
+      const out = (1.2 + Math.random() * 1.6) * (0.8 + 1.5 * power);
+      this.spawn(x + Math.cos(a) * 0.25, 0.06, Math.sin(a) * 0.25,
+        Math.cos(a) * out, (2.2 + Math.random() * 3.4) * (0.7 + power), Math.sin(a) * out,
+        0.045 + Math.random() * (0.05 + 0.05 * power), 0.5 + Math.random() * 0.45, i % 3 ? C.dust : C.wetDust, -13);
+    }
+    this.dust(x, 0.8 + 0.5 * power);
+    const r = this.groundRing;
+    r.position.x = x;
+    r.userData = { t: 0, size: 1.1 + 2.1 * power };
+    r.visible = true;
+  }
+
+  // Sand thrown to one side by a running or braking foot.
+  kick(x, dir, amount = 1) {
+    for (let i = 0; i < 3 * amount; i++) {
+      this.spawn(x - dir * 0.1, 0.08, 0.2 + (Math.random() - 0.5) * 0.5,
+        dir * (1 + Math.random() * 2.2) * amount, 0.8 + Math.random() * 1.5 * amount, (Math.random() - 0.3) * 0.8,
+        0.07 + Math.random() * 0.07 * amount, 0.28 + Math.random() * 0.25, C.dust, -7);
+    }
+  }
+
+  // Signature landing colors, using the same particle pool as the sand.
+  arrival(x, side, color, style) {
+    const skid = style === 'dash' || style === 'slide';
+    if (skid) this.kick(x, side, 1.5);
+    else this.dust(x, style === 'drop' ? 1.25 : 0.6);
+    for (let i = 0; i < 14; i++) {
+      const dir = skid ? side : (i % 2 ? 1 : -1);
+      const speed = 1.4 + (i % 7) * 0.6;
+      this.spawn(x + dir * 0.45, 0.12, -0.2, dir * speed, 1.8 + (i % 4) * 0.85,
+        (i % 3 - 1) * 1.3, 0.09, 0.43, i % 4 ? color : 0xffffff, -9);
+    }
+  }
+
+  // Leave the outgoing path clear. Both the arc and particles sit behind the ball.
+  contact(ball, kind, quiet) {
+    const colors = { perfect: 0xffca32, block: 0x51ddff, clutch: 0x56ffbc, smash: 0xfff3d6 };
+    const color = colors[kind];
+    const angle = Math.atan2(ball.vy, ball.vx);
+    const count = quiet ? 5 : kind === 'smash' ? 10 : 18;
+    const radius = ball.radius + 0.08;
+    for (let i = 0; i < count; i++) {
+      const a = angle + Math.PI + (i / (count - 1) - 0.5) * 3.9;
+      const dx = Math.cos(a), dy = Math.sin(a);
+      const speed = (quiet ? 1.5 : 4.5) * (1 + (i % 3) * 0.48);
+      this.spawn(ball.x + dx * radius, ball.y + dy * radius, -0.18,
+        dx * speed, dy * speed, -0.4, i % 3 ? 0.085 : 0.12, 0.26, i % 3 ? color : 0xffffff, -6);
+    }
+    if (!quiet) this.ring(ball.x, ball.y, color, angle, kind === 'smash' ? 1 : 1.55);
+  }
+
   sparks(x, y, color = C.spark) {
     this.burst(x, y, { count: 26, color, speed: 9, up: 0, size: 0.16, life: 0.4, gravity: -8 });
   }
@@ -60,10 +124,13 @@ export class Effects {
   }
 
   // Expanding shock ring at a smash contact.
-  ring(x, y) {
+  ring(x, y, color = 0xffffff, angle = 0, radius = 2) {
     const r = this.rings[this.nextRing];
     this.nextRing = (this.nextRing + 1) % this.rings.length;
-    r.position.set(x, y, 0.5);
+    r.position.set(x, y, -0.1);
+    r.material.color.setHex(color);
+    r.rotation.z = angle;
+    r.userData.radius = radius;
     r.userData.t = 0;
     r.visible = true;
   }
@@ -113,11 +180,21 @@ export class Effects {
     });
     this.mesh.instanceMatrix.needsUpdate = true;
 
+    const g = this.groundRing;
+    if (g.visible) {
+      g.userData.t += dt;
+      const k = g.userData.t / 0.42;
+      g.scale.setScalar(0.3 + g.userData.size * Math.sqrt(k));
+      g.material.opacity = 0.75 * (1 - k);
+      if (k >= 1) g.visible = false;
+    }
+
     for (const r of this.rings) {
       if (!r.visible) continue;
       r.userData.t += dt;
       const k = r.userData.t / RING_TIME;
-      r.scale.setScalar(0.4 + 2 * Math.sqrt(k));
+      const size = 0.42 + r.userData.radius * Math.sqrt(k);
+      r.scale.set(size * (r.userData.radius < 2 ? 0.6 : 1), size, 1);
       r.material.opacity = 1 - k;
       if (k >= 1) r.visible = false;
     }

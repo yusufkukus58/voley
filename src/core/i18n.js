@@ -1,7 +1,6 @@
 // Lightweight bilingual TR / EN switch.
-// Flip DEFAULT_LANG to 'en' when preparing the global CrazyGames release!
 const KEY = 'blobVolleyLang';
-export const DEFAULT_LANG = 'tr';
+export const DEFAULT_LANG = /^tr(-|$)/i.test(globalThis.navigator?.language || 'tr') ? 'tr' : 'en';
 
 export let LANG = (() => {
   try {
@@ -36,6 +35,7 @@ const TR_ARENA = {
   neon: 'NEON',
   space: 'UZAY',
   dojo: 'DOJO',
+  candy: 'ŞEKER DİYARI',
 };
 
 const TR_BLOB = {
@@ -59,6 +59,10 @@ const TR_BLOB = {
   samurai: ['SAMURAY', 'KILIÇ USTASI'],
   dino: ['DİNO', 'T-REX DEPREMİ'],
   zeus: ['ZEUS', 'ŞİMŞEK TANRISI'],
+  bee: ['VIZVIZ', 'BAL KANATLI'],
+  penguin: ['PENGU', 'BUZ KAYAKÇISI'],
+  fox: ['TİLKİ', 'KURNAZ HIRSIZ'],
+  cupcake: ['PASTA KRAL', 'TATLI ZORBA'],
 };
 
 const TR_SUPER = {
@@ -82,12 +86,19 @@ const TR_SUPER = {
   ghostBall: ['HAYALET TOP', 'Top rakip sahada görünmezleşir!'],
   quakeRoar: ['REX DEPREMİ', 'Yeri sarsar, rakipleri havaya savurur!'],
   thunderStrike: ['ZEUS ŞİMŞEĞİ', 'Şimşek topu rakibin boş köşesine çakar!'],
+  honeyTrap: ['BAL TUZAĞI', 'Rakip bala yapışır, sen hızlanırsın!'],
+  foxTheft: ['KURNAZ HIRSIZ', 'Rakibin enerjisinin yarısını çalar, topu boş köşeye atar!'],
+  iceSlide: ['BUZ PİSTİ', 'Rakibin ayağı kayar, topu boş köşeye yollar!'],
+  creamBomb: ['KREMA BOMBASI', 'Rakibi küçültür, topu boş köşeye yollar!'],
 };
 
 const TR_CHEST = {
   bronze: ['BRONZ SANDIK', '2 Kart Destesi · Nadir Kahraman Şansı'],
   gold: ['ALTIN SANDIK', '3 Kart Destesi · Epik Kahraman Şansı'],
-  mega: ['EFSANE SANDIK', '4 Kart Destesi · Efsanevi Kahraman!'],
+  mega: ['EFSANE SANDIK', '4 Kart Destesi · %50 Efsanevi Kahraman'],
+  pack_sand: ['KUMSAL PAKETİ', '3 Kahraman Kartı'],
+  pack_star: ['YILDIZ PAKETİ', '4 Kahraman Kartı · Epik Şansı'],
+  pack_legend: ['EFSANE PAKETİ', '5 Kahraman Kartı · %50 Yeni Kahraman'],
 };
 
 const TR_BALL = {
@@ -99,6 +110,14 @@ const TR_BALL = {
   ball_galaxy: '🌌 GALAKSİ',
   ball_sakura: '🌸 SAKURA',
   ball_plasma: '🌩️ PLAZMA',
+  ball_ev_moon: '🌙 AY',
+  ball_ev_candy: '🍬 ŞEKER',
+  ball_ev_storm: '💨 FIRTINA',
+  ball_ev_titan: '💪 TİTAN',
+  ball_ev_snow: '❄️ KAR TANESİ',
+  ball_ev_bolt: '🌩️ YILDIRIM',
+  ball_ev_pixel: '👾 PİKSEL',
+  ball_ev_dragon: '🐉 EJDER',
 };
 
 const TR_AURA = {
@@ -144,6 +163,15 @@ const TR_ACH = {
   aces: ['SERVİSÇİ', 'As servis at'],
   floors: ['TIRMANICI', 'Kulede kat geç'],
   champion: ['ŞAMPİYON', 'Turnuva kazan'],
+  digs: ['MANŞET USTASI', 'Manşetle topu kurtar'],
+  perfect: ['ZAMANLAMA USTASI', 'Kusursuz smaç vur'],
+  rally: ['ALEV ALEV', 'Ralli x5 ateşine ulaş'],
+  stars: ['MASALCI', 'Hikâye yıldızı topla'],
+  arenas: ['GEZGİN', 'Yeni arena aç'],
+  heroes: ['KOLEKSİYONCU', 'Yeni kahraman aç'],
+  upgrades: ['ANTRENÖR', 'Kahraman yükselt'],
+  chestsOpened: ['HAZİNE AVCISI', 'Sandık aç'],
+  dailyDays: ['SADIK TARAFTAR', 'Günlük hediye al'],
 };
 
 const TR_ROAD = {
@@ -188,6 +216,7 @@ const TR_EVENT = {
   surge: 'LAV DALGASI',
   double: '2x SAYI ZAMANI',
   lowg: 'UZAY YERÇEKİMİ',
+  sugar: 'ŞEKER COŞKUSU · SÜPERLER HIZLI DOLAR',
   sakuraWind: 'SAKURA ESİNTİSİ',
 };
 
@@ -199,7 +228,7 @@ export const superName = (key, fb) => (isTr() ? (TR_SUPER[key]?.[0] ?? fb) : fb)
 export const superDesc = (key, fb) => (isTr() ? (TR_SUPER[key]?.[1] ?? fb) : fb);
 export const chestName = (id, fb) => (isTr() ? (TR_CHEST[id]?.[0] ?? fb) : fb);
 export const chestDesc = (id, fb) => (isTr() ? (TR_CHEST[id]?.[1] ?? fb) : fb);
-export const ballName = (b) => (isTr() ? (TR_BALL[b.id] ?? b.name) : b.name);
+export const ballName = (b) => (isTr() ? (b.tr ?? TR_BALL[b.id] ?? b.name) : b.name);
 export const auraName = (a) => (isTr() ? (TR_AURA[a.id] ?? a.name) : a.name);
 export const questTitle = (id, fb) => (isTr() ? (TR_QUEST[id] ?? fb) : fb);
 export const leagueName = (lg) => (isTr() ? (TR_LEAGUE[lg.id] ?? lg.name) : lg.name);

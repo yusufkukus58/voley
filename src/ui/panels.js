@@ -17,18 +17,16 @@ function panel(parent, title, cls) {
   return { body: wrap.querySelector('.panel-body'), close };
 }
 
-function popCoins(el, coins) {
-  const t = document.createElement('div');
-  t.className = 'coin-burst';
-  t.innerHTML = `+${coins} ${coinSvg(34)}`;
-  el.appendChild(t);
-  setTimeout(() => t.remove(), 900);
-}
-
 export function showAchievements(parent, profile, sound) {
-  const { body } = panel(parent, `${medalSvg(32)} ${L('MADALYALAR', 'ACHIEVEMENTS')}`, 'ach-panel');
+  const { body } = panel(parent, `${medalSvg(32)} ${L('MADALYALAR', 'ACHIEVEMENTS')} <span class="ach-total"></span>`, 'ach-panel');
+  const total = body.parentElement.querySelector('.ach-total');
   const draw = () => {
-    body.innerHTML = profile.achievements().map((a) => {
+    const list = profile.achievements();
+    const got = list.reduce((s, a) => s + a.tier, 0);
+    total.textContent = `★ ${got} / ${list.reduce((s, a) => s + a.tiers.length, 0)}`;
+    // Ready ones first, then the ones in progress, finished ones last.
+    const rank = (a) => (a.ready ? 0 : a.tier >= a.tiers.length ? 2 : 1);
+    body.innerHTML = [...list].sort((a, b) => rank(a) - rank(b)).map((a) => {
       const done = a.tier >= a.tiers.length;
       const goal = a.tiers[Math.min(a.tier, a.tiers.length - 1)];
       const frac = done ? 1 : Math.min(1, a.have / goal);
@@ -51,30 +49,39 @@ export function showAchievements(parent, profile, sound) {
     if (!coins) return;
     sound('powerup');
     draw();
-    popCoins(body, coins);
   });
   draw();
 }
 
-export function showDaily(parent, profile, sound) {
-  const { body, close } = panel(parent, `${giftSvg(34)} ${L('GÜNLÜK HEDİYE', 'DAILY GIFT')}`, 'daily-panel');
+// One day of the calendar: its picture and a short line.
+const dayArt = (r, size) => (r.chest ? chestSvg(r.chest, size + 6) : coinSvg(size));
+const dayText = (r) => [r.chest ? `${r.count ?? 1}×` : '', r.coins ? `${r.coins}` : ''].filter(Boolean).join(' + ');
+
+// 21-day calendar: 3 weeks, every 7th day is a big one. Missing a day starts over.
+// openChest(kind): opens a chest or card pack just won, with its show.
+export function showDaily(parent, profile, sound, openChest) {
+  const { body, close } = panel(parent, `${giftSvg(34)} ${L('21 GÜNLÜK ÖDÜL TAKVİMİ', '21-DAY REWARD CALENDAR')}`, 'daily-panel');
   const day = profile.dailyReady;
   const streak = day ? day - 1 : profile.daily.streak;
+  const weeks = [0, 1, 2].map((w) => CONFIG.daily.slice(w * 7, w * 7 + 7));
   body.innerHTML = `
-    <div class="days">${CONFIG.daily.map((c, i) => `
-      <div class="day ${i < streak ? 'taken' : ''} ${day && i === day - 1 ? 'today' : ''}">
-        <small>${L(`${i + 1}. GÜN`, `DAY ${i + 1}`)}</small>
-        <b>${i === CONFIG.daily.length - 1 ? chestSvg('gold', 40) : coinSvg(34)}</b>
-        <span>${c}</span>
-      </div>`).join('')}</div>
-    <p>${day ? L('Her gün gel, daha büyük ödüller kap!', 'Come back every day for bigger rewards!') : L('Bugünkü ödülünü aldın. Yarın görüşürüz!', 'Already taken today. See you tomorrow!')}</p>
-    ${day ? `<button class="claim big">${L('AL', 'CLAIM')} ${CONFIG.daily[day - 1]} ${coinSvg(22)}</button>` : ''}`;
+    <div class="cal">${weeks.map((wk, w) => `
+      <div class="week"><span class="wk">${L(`${w + 1}. HAFTA`, `WEEK ${w + 1}`)}</span>
+        <div class="days">${wk.map((r, k) => {
+          const i = w * 7 + k;
+          return `<div class="day ${k === 6 ? 'big' : ''} ${i < streak ? 'taken' : ''} ${day && i === day - 1 ? 'today' : ''}">
+            <small>${L(`${i + 1}. GÜN`, `DAY ${i + 1}`)}</small><b>${dayArt(r, k === 6 ? 36 : 28)}</b><span>${dayText(r)}</span></div>`;
+        }).join('')}</div></div>`).join('')}</div>
+    <p>${day ? L(`Seri: ${day}. gün! Bir gün kaçırırsan baştan başlar.`, `Streak: day ${day}! Miss a day and it starts over.`)
+      : L('Bugünkü ödülünü aldın. Yarın görüşürüz!', 'Already taken today. See you tomorrow!')}</p>
+    ${day ? `<button class="claim big">${L('AL', 'CLAIM')} ${dayText(CONFIG.daily[day - 1])} ${dayArt(CONFIG.daily[day - 1], 22)}</button>` : ''}`;
+  body.querySelector('.today')?.scrollIntoView({ block: 'center' });
   body.querySelector('.claim')?.addEventListener('click', () => {
-    const coins = profile.claimDaily();
+    const r = profile.claimDaily();
+    if (!r) return;
     sound('win');
-    popCoins(body, coins);
     body.querySelector('.today')?.classList.replace('today', 'taken');
     body.querySelector('.claim').remove();
-    setTimeout(close, 900);
+    setTimeout(() => { close(); if (r.chest) openChest?.(r.chest); }, r.chest ? 700 : 1100);
   });
 }

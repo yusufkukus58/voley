@@ -103,7 +103,8 @@ export class Player {
     this.bonkCd = 0;
     this.aim = 0;
     this.jumpHeld = false;
-    this.smartHeld = false; // the big button is still down since it made us jump
+    this.smartHeld = false;
+    this.tapSpike = false;
     this.easySmash = false;
     this.airJumps = this.mod('doubleJump');
   }
@@ -126,7 +127,9 @@ export class Player {
 
     // Horizontal: accelerate toward target speed (Ice Rink event reduces ground traction!).
     const speed = P.moveSpeed * this.base.speed * this.mul('speed') * this.mul('chill');
-    const target = ((input.right ? 1 : 0) - (input.left ? 1 : 0)) * speed;
+    const target = input.assistVx == null
+      ? ((input.right ? 1 : 0) - (input.left ? 1 : 0)) * speed
+      : clamp(input.assistVx, -speed, speed);
     const groundA = env.slippery || this.effects.slip ? P.groundAccel * 0.16 : P.groundAccel;
     const accel = (this.onGround ? groundA : P.airAccel) * dt;
     this.vx += clamp(target - this.vx, -accel, accel);
@@ -155,6 +158,7 @@ export class Player {
       this.y = 0;
       this.vy = 0;
       this.onGround = true;
+      this.tapSpike = false;
       this.airJumps = this.mod('doubleJump');
     }
 
@@ -188,11 +192,12 @@ export class Player {
   }
 
   // Big button pressed: turn it into the right plain input.
-  pressSmart(input, ball) {
+  pressSmart(input, ball, tapAssist = false) {
     const move = this.smartMove(ball);
     if (move === 'dig') input.smartDig = true;
     else input[move] = true;
     this.smartHeld = move === 'jump';
+    this.tapSpike = this.smartHeld && tapAssist && !!input.touchAction && !this.frozen;
   }
 
   // Kept down through the jump it spikes by itself once the ball is in reach. That is the easy
@@ -203,11 +208,17 @@ export class Player {
       input.dig = true;
       this.jumpHeld = true; // not a double jump
     }
-    if (!input.actionHold) this.smartHeld = false;
+    // A tap arms only this jump. Explicit shots always override the assist.
+    if (input.dig || input.smash || this.frozen) {
+      this.tapSpike = this.smartHeld = false;
+      return;
+    }
+    if (!input.actionHold && !this.tapSpike) this.smartHeld = false;
     if (!this.smartHeld || this.onGround || this.vy > SM.autoVy || this.smashCooldown > 0 || ball.ignore === this) return;
     if (d > S.reach * this.size * 0.9) return;
     this.queueSmash(aim);
     this.easySmash = true;
+    this.tapSpike = false;
     this.smartHeld = false;
   }
 
@@ -241,6 +252,13 @@ export class Player {
       this.events.push('whiff');
       this.smashCooldown = S.cooldown;
     }
+  }
+
+  // A buffered hit may wait for the leading edge to cross the net, never steal
+  // a ball entirely on the other side or hit a just-released pass twice.
+  canPlay(ball) {
+    return ball.hold <= 0 && ball.x * this.side >= -ball.radius &&
+      !(ball.ignore === this && ball.ignoreTime > 0);
   }
 
   // Every touch goes through here: a rival's smash takes its toll, and the touches
@@ -291,6 +309,7 @@ export class Player {
   // In the air: PLASE (tip) drops the ball softly right behind the net, over the block.
   // Holding away from the net plays a PARMAK PAS (overhead set) to yourself instead.
   airTouch(ball) {
+    if (!this.canPlay(ball)) return false;
     if (Math.hypot(ball.x - this.x, ball.y - this.capsuleTop) > S.reach * this.size * (1 + this.mod('smashReach'))) return false;
     this.digCooldown = D.cooldown;
     this.touch(ball);
@@ -312,6 +331,7 @@ export class Player {
   // Bump pass: lifts the ball cleanly up in an arc (or lobs over the net if moving toward it).
   // Digging a falling ball inches above the sand (< 1.1m) triggers a cinematic 🔥 CLUTCH SAVE!
   dig(ball) {
+    if (!this.canPlay(ball)) return false;
     const reach = D.reach * this.size * (1 + this.mod('digReach')) * this.mul('reach');
     if (Math.hypot(ball.x - this.x, ball.y - (this.y + this.height * 0.55)) > reach) return false;
     this.digCooldown = D.cooldown;
@@ -369,6 +389,7 @@ export class Player {
   // close to the sweet spot over the head, it is a ⚡ PERFECT SMASH with extra topspin.
   // Third touch after a pass and a set: combo bonus.
   smash(ball, aim = 0, speedMul = 1, rivals = []) {
+    if (!this.canPlay(ball)) return false;
     const d = Math.hypot(ball.x - this.x, ball.y - this.capsuleTop);
     if (d > S.reach * this.size * (1 + this.mod('smashReach'))) return false;
     this.smashCooldown = S.cooldown;
@@ -403,7 +424,15 @@ export class Player {
     if (this.effects.laser && rivals.length) past = openSpot(rivals);
 
     this.touch(ball);
-    aimShot(ball, this.side, past, S.speed * force, { curve: -Math.min(S.maxSpin, spin) });
+    // A deep directional shot can clear a jumping blocker. The higher arc
+    // also gives a defender in the back court more time to recover.
+    const lob = aim === -1 && !this.onGround && Math.abs(ball.x) > 1.1 &&
+      rivals.some((r) => Math.abs(r.x) < BK.zone && !r.onGround && r.vy > -7);
+    if (lob) {
+      aimShot(ball, this.side, past, 0, { clear: 2.65 });
+      this.events.push('lob');
+    }
+    else aimShot(ball, this.side, past, S.speed * force, { curve: -Math.min(S.maxSpin, spin) });
     ball.hot = S.hotTime * (this.effects.fire || isElectric ? 2 : isPerfect ? 1.4 : 1);
     ball.shot = {
       by: this,
@@ -447,6 +476,14 @@ export function aimShot(ball, side, past, speed, { curve = 0, clear = S.netClear
     v = arcThrough(toNet, netTop + clear * k, landX, r - ball.y, g);
   }
   v ??= { vx: (speed || 8) * Math.cos(S.fallbackAngle), vy: (speed || 8) * Math.sin(S.fallbackAngle) };
+  // A near-vertical arc through a point only centimetres away can launch the
+  // ball above the camera. Bound its apex and solve again for the same landing.
+  const maxRise = Math.max(0.5, 8.4 - ball.y);
+  const maxVy = Math.sqrt(2 * g * maxRise);
+  if (v.vy > maxVy) {
+    const time = (maxVy + Math.sqrt(maxVy * maxVy + 2 * g * Math.max(0, ball.y - r))) / g;
+    v = { vx: landX / time, vy: maxVy };
+  }
   ball.vx = dir * v.vx;
   ball.vy = v.vy;
   ball.curve = curve;

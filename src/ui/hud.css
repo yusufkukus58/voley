@@ -1,0 +1,44 @@
+/* In-match scoreboard: metal frames, team colors, burning portrait when the super is full, beating clock.
+   Positions and sizes (--w, --h, --pw) are in index.html. --c1 / --c2: the team colors. */
+#hud .score { border: 5px solid transparent; border-radius: 20px;
+  background: linear-gradient(180deg, rgba(255,255,255,.24), transparent 46%) padding-box,
+    linear-gradient(102deg, color-mix(in srgb, var(--c1, #3fa9e0) 48%, #0c1730) 49.2%, #ffcc2e 49.6% 50.4%, color-mix(in srgb, var(--c2, #f39a2b) 48%, #0c1730) 50.8%) padding-box,
+    linear-gradient(180deg, #fffbe0, #ffd24a 24%, #c67708 54%, #ffc531 58%, #9a5606) border-box;
+  box-shadow: 0 0 0 3px #14233f, inset 0 0 0 2px rgba(8,16,32,.5), 0 6px 0 3px rgba(8,16,32,.55), 0 14px 24px rgba(8,20,35,.4); }
+#hud .score i { opacity: 0; }
+#hud .score span { -webkit-text-stroke: 6px #14233f; paint-order: stroke fill; }
+#hud .plate { border: 4px solid transparent;
+  background: linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,.08) 44%, transparent 45%) padding-box, linear-gradient(180deg, color-mix(in srgb, var(--c) 88%, #fff), color-mix(in srgb, var(--c) 62%, #081423)) padding-box,
+    linear-gradient(180deg, #fff, #c9d5e3 30%, #7d90a8 54%, #c4d1e0 60%, #66788f) border-box;
+  box-shadow: 0 0 0 3px #14233f, 0 5px 0 3px rgba(8,16,32,.5), 0 12px 20px rgba(8,20,35,.3); }
+#hud .plate img { box-shadow: 0 0 0 3px #14233f, 0 5px 0 2px rgba(8,16,32,.45); }
+#hud .plate b { -webkit-text-stroke: 4px #14233f; paint-order: stroke fill; text-shadow: none; }
+#hud .plate.long b { letter-spacing: -.04em; font-size: clamp(10px, 1.65vw, 17px); top: 14%; }
+#hud .power { border: 2px solid #14233f; background: rgba(6,12,26,.72); box-shadow: 0 1px 0 rgba(255,255,255,.35); }
+#hud .power b { background: linear-gradient(180deg, #fff, #9fe0ff 48%, #35b1f5 52%, #8fdcff); }
+#hud .power.half b { background: linear-gradient(180deg, #f1fbff, #62d0ff 48%, #0d8fe6 52%, #55c8ff); }
+#hud .power.full b { background: linear-gradient(180deg, #fffbe0, #ffd94f 48%, #ff9d14 52%, #ffd75e); }
+
+/* Super full: gold frame, flames behind the portrait, embers going up */
+#hud .plate.charged { background: linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,.08) 44%, transparent 45%) padding-box, linear-gradient(180deg, color-mix(in srgb, var(--c) 88%, #fff), color-mix(in srgb, var(--c) 62%, #081423)) padding-box,
+  linear-gradient(180deg, #fffbe0, #ffd24a 28%, #c67708 54%, #ffc531 60%, #9a5606) border-box; }
+#hud .plate.charged::before, #hud .plate.charged::after { content: ''; position: absolute; pointer-events: none; width: calc(var(--h) * 1.9); height: calc(var(--h) * 1.95); bottom: calc(var(--h) * -.2); left: calc(var(--h) * -.72); }
+#hud .plate.p2.charged::before, #hud .plate.p2.charged::after { left: auto; right: calc(var(--h) * -.72); }
+#hud .plate.charged::before { transform-origin: 50% 90%; animation: hudFlame .42s ease-in-out infinite alternate; filter: drop-shadow(0 0 8px rgba(255,130,20,.9)); background: center bottom / 100% 100% no-repeat
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 104' preserveAspectRatio='none'%3E%3Cpath fill='%23ff4a12' d='M50 102C20 102 6 84 8 62 9 48 18 42 17 24c9 6 13 14 14 22C33 30 46 24 45 2c15 10 18 24 18 36 4-4 6-10 5-18 14 10 12 22 14 30 4-2 6-6 6-12 8 12 6 22 5 28-2 24-18 36-43 36z'/%3E%3Cpath fill='%23ffa01e' d='M50 100C26 100 14 84 17 66c2-10 9-14 9-24 7 5 8 12 9 18 4-12 14-18 14-36 11 10 12 22 11 34 5-4 7-8 7-14 8 8 8 16 8 22 3-1 5-4 6-8 4 8 3 14 2 18-4 16-14 24-33 24z'/%3E%3Cpath fill='%23ffe26b' d='M50 98c-18 0-26-12-24-24 2-8 8-10 8-18 6 4 6 10 7 14 4-8 9-12 10-24 8 8 8 18 8 26 4-3 5-6 5-10 8 6 8 12 8 16-2 12-8 20-22 20z'/%3E%3C/svg%3E"); }
+#hud .plate.charged::after { animation: hudEmber 1.1s linear infinite; --s: radial-gradient(circle, #ffe9a0 0 30%, transparent 70%);
+  background: var(--s) 20% 70% / 7px 7px no-repeat, var(--s) 78% 60% / 6px 6px no-repeat, var(--s) 40% 22% / 5px 5px no-repeat, var(--s) 64% 14% / 6px 6px no-repeat; }
+@keyframes hudFlame { from { transform: scale(1, .94) skewX(-2deg); } to { transform: scale(1.05, 1.1) skewX(3deg); } }
+@keyframes hudEmber { 0% { transform: translateY(18%); opacity: 0; } 35% { opacity: 1; } 100% { transform: translateY(-26%); opacity: 0; } }
+
+/* Last ten seconds: the clock beats like a heart, the frame glows red and the edges darken */
+#hud .clock { border: 3px solid #fff; background: linear-gradient(180deg, #2c4a7c, #14233f); box-shadow: 0 0 0 2px #14233f, 0 4px 0 1px rgba(8,16,32,.5); font-family: 'Lilita One', 'Fredoka', sans-serif; font-weight: 400; }
+#hud .clock.urgent { background: linear-gradient(180deg, #ff5a4a, #b5121f); font-size: clamp(17px, 2.8vw, 25px); animation: hudHeart 1s ease-in-out infinite; }
+#hud .clock.ot { background: linear-gradient(90deg, #f59e0b, #ffe27a, #f59e0b); }
+#hud:has(.clock.urgent:not(.hidden)) .score { box-shadow: 0 0 0 3px #14233f, 0 6px 0 3px rgba(8,16,32,.55), 0 0 30px 8px rgba(255,50,40,.75); }
+#hud:has(.clock.urgent:not(.hidden))::before { background: radial-gradient(ellipse 78% 82% at 50% 56%, transparent 66%, rgba(190,14,24,.3)); }
+@keyframes hudHeart { 0%, 46%, 100% { transform: translateX(-50%) scale(1); } 12% { transform: translateX(-50%) scale(1.22); } 23% { transform: translateX(-50%) scale(1.04); } 32% { transform: translateX(-50%) scale(1.14); } }
+
+/* The ball is behind the scoreboard: let it show through */
+#hud :is(.score, .plate, .clock, .power) { transition: opacity .12s, transform .25s; }
+#hud.ball-behind :is(.score, .plate, .clock, .power) { opacity: .38; }

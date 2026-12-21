@@ -19,6 +19,13 @@ export class Ball {
     this.spinGroup.add(this.normal);
     this.deform.add(this.spinGroup);
     this.mesh.add(this.deform);
+    // Dark rim around the ball for the bright arenas (snow, sugar), so it never melts into them.
+    this.rim = new THREE.Mesh(
+      new THREE.SphereGeometry(B.radius * 1.075, 32, 20),
+      new THREE.MeshBasicMaterial({ color: 0x17457c, side: THREE.BackSide }),
+    );
+    this.rim.visible = false;
+    this.deform.add(this.rim);
     this.squash = 0;      // > 0 right after impact
     this.squashAngle = 0; // impact normal angle
     this.skinId = 'none';
@@ -65,9 +72,15 @@ export class Ball {
     this.mesh.scale.setScalar(1);
   }
 
-  get size() { return this.effects.size?.value ?? 1; }
+  // Size and weight for the whole match (special matches), on top of the bubbles.
+  setBase({ size = 1, grav = 1 } = {}) {
+    this.baseSize = size;
+    this.baseGrav = grav;
+  }
+
+  get size() { return Math.min(1.9, (this.effects.size?.value ?? 1) * (this.baseSize ?? 1)); }
   get radius() { return B.radius * this.size; }
-  get gravityScale() { return B.gravityScale * (this.effects.grav?.value ?? 1); }
+  get gravityScale() { return B.gravityScale * (this.effects.grav?.value ?? 1) * (this.baseGrav ?? 1); }
 
   // Register any newly lazy-loaded 3D ball GLBs (gold, fire, ice, neon).
   setModels(models) {
@@ -87,6 +100,11 @@ export class Ball {
     this.skinId = id;
     this.trailColor = ballSkinById(id).trail;
     this.syncVisual();
+  }
+
+  setArena(a) {
+    this.rimmed = a.theme === 'ice' || a.theme === 'candy';
+    this.target.material.color.set(this.rimmed ? 0x1d6fc4 : 0xffffff);
   }
 
   // Trophy ceremony swaps in the golden ball.
@@ -217,7 +235,7 @@ export class Ball {
       const speed = Math.hypot(this.vx, this.vy);
       const dir = Math.sign(this.vx) || 1;
       if (bounce(this, netHit, B.netBounce) && speed > 1.5) {
-        net.hit?.(dir, speed);
+        net.hit?.(dir, speed, this.y);
         this.netHit = true;
         this.curve = 0;
         this.impact(Math.atan2(netHit.ny, netHit.nx), Math.min(1, speed / 18));
@@ -275,6 +293,7 @@ export class Ball {
     if (this.x + r > hw) { this.x = hw - r; this.vx = -Math.abs(this.vx) * B.wallBounce; this.impact(0, 0.55); }
     if (this.y - r < 0) {
       this.landed = true;
+      this.landSpeed = Math.hypot(this.vx, this.vy);
       this.y = r;
       this.vy = Math.abs(this.vy) * B.groundBounce;
       this.vx *= B.groundFriction;
@@ -374,6 +393,7 @@ export class Ball {
     // Phantom's Ghost Ball flicker when flying on rival's side!
     const ghostly = this.ghostTime > 0 && Math.sign(this.x) === this.ghostSide;
     this.spinGroup.visible = !ghostly || Math.sin(performance.now() * 0.032) > 0.45;
+    this.rim.visible = this.rimmed && !ghostly;
   }
 }
 

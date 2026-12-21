@@ -1,5 +1,7 @@
 import { LEAGUES } from '../core/profile.js';
 import { coinSvg, chestSvg, trophySvg } from './icons.js';
+import { leagueIco } from './art.js';
+import { showLeagueUp } from './celebrate.js';
 import { L, leagueShort } from '../core/i18n.js';
 
 const AI_RIVALS = [
@@ -15,7 +17,7 @@ const AI_RIVALS = [
 ];
 
 // Amateur -> Champion League Tiers & 10-Player Standings Table (Kafa Topu 2 223s style!).
-export function showLeague(parent, profile, sound) {
+export function showLeague(parent, profile, sound, hero) {
   const wrap = document.createElement('div');
   wrap.className = 'panel-wrap';
   wrap.innerHTML = `
@@ -28,7 +30,7 @@ export function showLeague(parent, profile, sound) {
   const body = wrap.querySelector('.panel-body');
 
   const close = () => { wrap.remove(); removeEventListener('keydown', onKey); };
-  const onKey = (e) => { if (e.code === 'Escape') close(); };
+  const onKey = (e) => { if (e.code === 'Escape' && !document.querySelector('.ce')) close(); };
   addEventListener('keydown', onKey);
   wrap.addEventListener('click', (e) => {
     if (e.target === wrap || e.target.classList.contains('panel-x')) close();
@@ -57,7 +59,7 @@ export function showLeague(parent, profile, sound) {
               : ready ? `<button class="claim" data-lg="${lg.id}">${L('AL!', 'CLAIM!')}</button>`
                 : lg.reward.chest ? `${chestSvg(lg.reward.chest, 20)}` : `${lg.reward.coins} ${coinSvg(14)}`;
           return `<div class="lg-tier ${cur.id === lg.id ? 'cur' : ''} ${reached ? 'on' : ''}" style="--lc:${lg.color}">
-            <div class="lg-ico">${lg.icon}</div>
+            <div class="lg-ico">${leagueIco(lg)}</div>
             <div class="lg-nm">${leagueShort(lg)}</div>
             <div class="lg-min">${lg.min}+ 🏆</div>
             <div class="lg-prz">${prize}</div>
@@ -76,10 +78,10 @@ export function showLeague(parent, profile, sound) {
 
   body.addEventListener('click', (e) => {
     const b = e.target.closest('[data-lg]');
-    if (b && profile.claimLeague(b.dataset.lg)) {
-      sound('win');
-      draw();
-    }
+    const i = LEAGUES.findIndex((lg) => lg.id === b?.dataset.lg);
+    if (i < 1) return;
+    const lg = LEAGUES[i];
+    showLeagueUp({ from: LEAGUES[i - 1], to: lg, prizes: [lg.reward], hero, sound, onDone: () => { if (profile.claimLeague(lg.id)) draw(); } });
   });
 
   draw();

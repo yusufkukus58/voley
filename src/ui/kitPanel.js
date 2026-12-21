@@ -2,6 +2,8 @@ import { CONFIG } from '../config/config.js';
 import { KITS, KIT_RULES } from '../config/powers.js';
 import { MINIS, superOf } from '../core/supers.js';
 import { coinSvg } from './icons.js';
+import { ico } from './art.js';
+import { showHeroUp } from './upgradeShow.js';
 import { L, blobName, superName, superDesc } from '../core/i18n.js';
 
 const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
@@ -27,6 +29,7 @@ export function showKit(parent, profile, blob, portrait, sound) {
   const close = () => { wrap.remove(); removeEventListener('keydown', onKey, true); };
   // Capture: the pick screen below must not react to the same keys.
   const onKey = (e) => {
+    if (document.querySelector('.hu')) return; // the level-up show is open above it
     e.stopPropagation();
     if (e.code === 'Escape') close();
   };
@@ -38,7 +41,7 @@ export function showKit(parent, profile, blob, portrait, sound) {
   const row = (level, lvl, icon, name, desc, extra = '') => `
     <div class="kit-row ${lvl >= level ? 'on' : ''} ${lvl + 1 === level ? 'next' : ''}">
       <b class="kit-lv">${L('SV', 'LV')}${level}</b>
-      <span class="kit-ico">${icon}</span>
+      <span class="kit-ico">${ico(icon)}</span>
       <div class="kit-txt"><b>${name}</b><small>${desc}</small></div>
       ${extra || (lvl >= level ? '<i class="kit-ok">✔</i>' : '<i class="kit-ok">🔒</i>')}
     </div>`;
@@ -54,15 +57,15 @@ export function showKit(parent, profile, blob, portrait, sound) {
       const t = K[key];
       const on = lvl >= R.talentAt && pick === key;
       return `<button class="kit-tal ${on ? 'on' : ''}" data-tal="${key}" ${lvl < R.talentAt ? 'disabled' : ''}>
-        <span>${t.icon}</span><b>${L(...t.name)}</b><small>${L(...t.desc)}</small></button>`;
+        <span>${ico(t.icon)}</span><b>${L(...t.name)}</b><small>${L(...t.desc)}</small></button>`;
     };
     wrap.querySelector('.kit-coins').innerHTML = `${coinSvg(18)} ${profile.coins}`;
     body.innerHTML = `
       <div class="kit-head">
         <img src="${portrait ?? ''}" alt="">
         <div>
-          <div class="kit-half"><b>${L('YARIM BAR', 'HALF BAR')}</b> ${mini.icon} ${L(...mini.name)}</div>
-          <div class="kit-full"><b>${L('DOLU BAR', 'FULL BAR')}</b> ${sp.icon} ${superName(blob.super, sp.name)}</div>
+          <div class="kit-half"><b>${L('YARIM BAR', 'HALF BAR')}</b> ${ico(mini.icon)} ${L(...mini.name)}</div>
+          <div class="kit-full"><b>${L('DOLU BAR', 'FULL BAR')}</b> ${ico(sp.icon)} ${superName(blob.super, sp.name)}</div>
           <small>${superDesc(blob.super, sp.desc)}</small>
         </div>
       </div>
@@ -88,7 +91,7 @@ export function showKit(parent, profile, blob, portrait, sound) {
     if (tal && profile.setTalent(blob.id, tal.dataset.tal)) { sound('tick'); draw(); return; }
     const up = e.target.closest('.kit-up');
     if (!up) return;
-    if (profile.upgrade(blob.id)) { sound('win'); draw(); return; }
+    if (profile.upgrade(blob.id)) { draw(); showHeroUp({ blob, portrait, level: profile.blobLevel(blob.id), sound }); return; }
     up.classList.remove('nope');
     void up.offsetWidth;
     up.classList.add('nope');

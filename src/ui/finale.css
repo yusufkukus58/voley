@@ -1,0 +1,70 @@
+/* The show after a match: replay, podium, and the result card beside it. */
+body.cine #hud, body.cine .touch-pad, body.cine .touch-btn { opacity: 0 !important; pointer-events: none !important; }
+body.cine #hud * { pointer-events: none !important; }
+#hud { transition: opacity .25s; }
+
+#cinema { --bar: clamp(26px, 8vh, 74px); position: fixed; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; color: #fff;
+  font-family: 'Lilita One', 'Fredoka', system-ui, sans-serif; user-select: none; }
+#cinema.hidden { display: none; }
+#cinema.out { opacity: 0; transition: opacity .25s; }
+#cinema .bar { position: absolute; left: 0; right: 0; height: var(--bar); background: #0a1626; }
+#cinema .bar.top { top: 0; animation: cineTop .35s ease-out both; }
+#cinema .bar.bottom { bottom: 0; animation: cineBottom .35s ease-out both; }
+#cinema.podium .bar { height: calc(var(--bar) * .5); }
+
+/* A slanted band in the winner's color sweeps over the cut */
+#cinema .wipe { position: absolute; z-index: 3; top: -10%; bottom: -10%; left: -30%; width: 160%; transform: translateX(-120%) skewX(-18deg);
+  background: linear-gradient(90deg, transparent 0 8%, #fff 8% 12%, var(--c) 12% 88%, #fff 88% 92%, transparent 92%); animation: cineWipe .55s ease-in-out both; }
+
+#cinema .tag { position: absolute; left: clamp(12px, 3vw, 44px); top: calc(var(--bar) + 14px); display: flex; align-items: stretch;
+  font-size: clamp(15px, 2.6vh + .4vw, 27px); line-height: 1; border-radius: 10px; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,.35); animation: cineIn .4s .3s ease-out both; }
+#cinema .tag b, #cinema .tag span { padding: .45em .7em .4em; font-weight: 400; }
+#cinema .tag b { display: flex; align-items: center; gap: .45em; background: #e0303f; }
+#cinema .tag b i { width: .55em; height: .55em; border-radius: 50%; background: #fff; animation: cineBlink 1s steps(2) infinite; }
+#cinema .tag span { background: rgba(255,255,255,.95); color: #14334a; }
+
+#cinema .who { position: absolute; left: clamp(12px, 3vw, 44px); bottom: calc(var(--bar) * .5); display: flex; align-items: center; animation: cineIn .4s .4s ease-out both; }
+#cinema .who img { width: clamp(46px, 11vh, 92px); aspect-ratio: 1; box-sizing: border-box; border-radius: 50%; border: 4px solid #fff; background: radial-gradient(#fff, var(--c)); z-index: 1; object-fit: cover; }
+#cinema .who b { margin-left: -1.1em; padding: .35em 1em .3em 1.5em; font-weight: 400; font-size: clamp(16px, 3.4vh, 30px); line-height: 1; border-radius: 0 12px 12px 0;
+  background: var(--c); border: 3px solid #fff; border-left: 0; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+
+#cinema .champ { position: absolute; left: 50%; bottom: calc(var(--bar) * .5 + 12px); display: flex; align-items: center; transform: translateX(-50%); white-space: nowrap;
+  padding: 8px 30px 8px 10px; gap: 14px; border-radius: 99px; border: 4px solid #fff; box-shadow: 0 8px 26px rgba(0,0,0,.4);
+  background: linear-gradient(180deg, rgba(255,255,255,.28), transparent 55%), var(--c); animation: cineUp .5s .95s cubic-bezier(.3, 1.6, .5, 1) both; }
+#cinema .champ img { width: clamp(44px, 10vh, 84px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(#fff, rgba(255,255,255,.35)); object-fit: cover; }
+#cinema .champ small { display: block; font-family: 'Fredoka', system-ui, sans-serif; font-weight: 700; font-size: clamp(10px, 1.9vh, 16px); letter-spacing: 1px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+#cinema .champ b { display: block; font-weight: 400; font-size: clamp(24px, 5.6vh, 52px); line-height: 1; -webkit-text-stroke: 5px #14334a; paint-order: stroke fill; }
+
+#cinema .skip { position: absolute; right: clamp(12px, 3vw, 44px); bottom: calc(var(--bar) * .5); transform: translateY(50%); font-family: 'Fredoka', system-ui, sans-serif;
+  font-weight: 700; font-size: clamp(12px, 2vh, 16px); padding: .35em .9em; border-radius: 99px; background: rgba(255,255,255,.16); border: 2px solid rgba(255,255,255,.45); animation: cineFade .3s .6s both; }
+#cinema.podium .skip { transform: none; bottom: calc(var(--bar) * .5 + 12px); background: rgba(10,22,38,.6); }
+
+/* Result card beside the podium */
+#hud { --card: min(490px, 54vw); }
+#hud .banner.over { z-index: 3; }
+body.result .touch-pad, body.result .touch-btn, body.result #hud :is(.emote-bar, .pause-btn) { display: none !important; }
+@media (max-height: 480px) {
+  .summary-card { padding: 12px 16px 14px; gap: 7px; border-width: 4px; }
+  .summary-card .sum-title { font-size: 30px; }
+  .summary-card .sum-score { font-size: 24px; padding: 2px 18px; }
+  .summary-card .sum-stats { font-size: 11px; gap: 6px; }
+  .summary-card .sum-pill { font-size: 14px; padding: 3px 11px; }
+  .summary-card .sum-chest { font-size: 13px; padding: 3px 12px; }
+  #hud .summary-card .actions button { font-size: 14px; min-width: 96px; padding: 9px 12px; }
+}
+#hud.beside :is(.plate, .power, .score, .clock, .fxrow) { display: none; } /* the card has the score */
+#hud .banner.over.right { left: calc(100% - var(--card) / 2 - 2.5vw); }
+#hud .banner.over.left { left: calc(var(--card) / 2 + 2.5vw); }
+#hud .banner.over.right .summary-card, #hud .banner.over.left .summary-card { width: var(--card); box-sizing: border-box; }
+#hud .banner.over.right .summary-card::before, #hud .banner.over.left .summary-card::before { display: none; } /* the rays are behind the winner now */
+
+@keyframes cineTop { from { transform: translateY(-100%); } }
+@keyframes cineBottom { from { transform: translateY(100%); } }
+@keyframes cineWipe { from { transform: translateX(-120%) skewX(-18deg); } to { transform: translateX(120%) skewX(-18deg); } }
+@keyframes cineIn { from { transform: translateX(-60px); opacity: 0; } }
+@keyframes cineUp { from { transform: translate(-50%, 80px) scale(.7); opacity: 0; } }
+@keyframes cineFade { from { opacity: 0; } }
+@keyframes cineBlink { to { opacity: .15; } }
+.still {
+  #cinema .wipe { display: none; }
+}

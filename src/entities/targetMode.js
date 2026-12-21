@@ -50,7 +50,7 @@ export class TargetPractice {
     this.group.scale.setScalar(0.2);
   }
 
-  // Returns true on the step the ball smashes through the target ring.
+  // Capture the actual impact before moving the ring.
   update(dt, ball) {
     if (!this.active) return false;
     this.t += dt;
@@ -61,16 +61,19 @@ export class TargetPractice {
     this.group.rotation.y = Math.sin(this.t * 2) * 0.35;
 
     if (Math.hypot(ball.x - this.x, ball.y - bobY) < ball.radius + 0.85) {
+      const hit = { x: this.x, y: bobY };
       this.hits++;
       this.respawn();
       // Gently feed a fresh high toss back to Player 1 so the mini-game flows non-stop!
-      ball.x = -CONFIG.player.startX + (Math.random() - 0.5) * 1.4;
-      ball.y = 5.4;
+      ball.reset(-CONFIG.player.startX);
+      ball.hold = 0;
+      ball.x = ball.prevX = -CONFIG.player.startX + (Math.random() - 0.5) * 1.4;
+      ball.y = ball.prevY = 5.4;
       ball.vx = 0.8;
       ball.vy = 1.5;
       ball.hot = 0;
       ball.curve = 0;
-      return true;
+      return hit;
     }
     return false;
   }

@@ -29,7 +29,7 @@ export async function playRound(g) {
   g.bossRound = isBoss;
   g.intro = true;
   g.hud.setVisible(false);
-  g.ceremony.stop();
+  g.finale.stop();
   g.hud.hideBanner();
   g.mode = level;
   g.applySetup(t.setup);
@@ -40,7 +40,7 @@ export async function playRound(g) {
   const b1 = blobById(t.setup.p1);
   const b2 = blobById(t.setup.p2);
   await playVs({
-    left: { ...b1, name: blobName(b1) },
+    left: { ...b1, name: blobName(b1), level: g.profile.blobLevel(b1.id) },
     right: { ...b2, name: blobName(b2) },
     leftTag: L('SEN', 'YOU'),
     rightTag: isBoss ? L('👹 FİNAL BOSS', '👹 FINAL BOSS') : `${L('TUR', 'ROUND')} ${t.round + 1}`,

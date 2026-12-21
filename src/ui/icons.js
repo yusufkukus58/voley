@@ -5,8 +5,8 @@ export function coinSvg(size = 22) {
 }
 
 export function chestSvg(kind = 'bronze', size = 68) {
-  const file = kind === 'gold' ? 'chest_gold.png' : kind === 'mega' ? 'chest_mega.png' : 'chest_bronze.png';
-  return `<img class="ico-svg chest-svg" src="ui/${file}" width="${size}" height="${size}" alt="" draggable="false">`;
+  const file = kind.startsWith('pack_') ? `${kind}.webp` : `chest_${kind}.png`; // a chest or a card pack
+  return `<img class="ico-svg chest-svg" style="object-fit:contain" src="ui/${file}" width="${size}" height="${size}" alt="" draggable="false">`;
 }
 
 export function giftSvg(size = 38) {

@@ -1,3 +1,4 @@
+import { art, ico } from './art.js';
 import { L } from '../core/i18n.js';
 
 // Tower: full-screen choice of 1 out of 3 cards between floors (click, or keys 1-3).
@@ -5,13 +6,17 @@ import { L } from '../core/i18n.js';
 export function pickCard(offer, owned, floor, sound) {
   const el = document.createElement('div');
   el.id = 'tower-pick';
+  const bg = art('tower/bg');
+  const tower = art('tower/tower');
+  if (bg) el.style.backgroundImage = `linear-gradient(rgba(12,10,30,.45), rgba(12,10,30,.7)), url(${bg})`;
   el.innerHTML = `
-    <h2>🗼 ${L('KART SEÇ', 'PICK A CARD')}</h2>
+    ${tower ? `<img class="tc-tower" src="${tower}" alt="">` : ''}
+    <h2>${ico('🗼')} ${L('KART SEÇ', 'PICK A CARD')}</h2>
     <p>${L(`${floor}. kata çıkıyorsun. Kart, tırmanış bitene kadar sende kalır.`, `Next: floor ${floor}. Cards last for the whole run.`)}</p>
     <div class="tc-row">${offer.map((c, i) => `
       <button class="tc" data-id="${c.id}" style="--d:${i * 0.08}s">
         <i class="tc-key">${i + 1}</i>
-        <span class="tc-ico">${c.icon}</span>
+        <span class="tc-ico">${ico(c.icon)}</span>
         <b>${L(...c.name)}</b>
         <small>${L(...c.desc)}</small>
         ${c.max > 1 ? `<em>${owned[c.id] ?? 0}/${c.max}</em>` : ''}

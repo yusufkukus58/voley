@@ -1,5 +1,6 @@
 import { TRAININGS, TRAINING_MAX, trainingCost } from '../config/powers.js';
 import { coinSvg } from './icons.js';
+import { ico } from './art.js';
 import { L } from '../core/i18n.js';
 
 // Trainings (Kafa Topu style power-up levels): spend coins, every hero gets stronger for good.
@@ -8,7 +9,7 @@ export function showTraining(parent, profile, sound) {
   wrap.className = 'panel-wrap';
   wrap.innerHTML = `
     <div class="panel train-panel">
-      <h3>💪 ${L('GÜÇLENDİRME', 'TRAINING')}</h3>
+      <h3>${ico('💪')} ${L('GÜÇLENDİRME', 'TRAINING')}</h3>
       <button class="panel-x">✕</button>
       <div class="panel-body"></div>
     </div>`;
@@ -33,7 +34,7 @@ export function showTraining(parent, profile, sound) {
         const max = lv >= TRAINING_MAX;
         const pips = Array.from({ length: TRAINING_MAX }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('');
         return `<div class="train ${max ? 'max' : ''} ${justUp === t.id ? 'up' : ''}">
-          <span class="train-ico">${t.icon}</span>
+          <span class="train-ico">${ico(t.icon)}</span>
           <div class="train-main">
             <div class="train-name"><b>${L(...t.name)}</b><em>${L('SV', 'LV')} ${lv}</em></div>
             <small>${L(...t.desc)}</small>

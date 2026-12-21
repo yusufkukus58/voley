@@ -1,5 +1,19 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config/config.js';
+import { createDecor } from './decor.js';
+import { createCrowd } from './crowd.js';
+import { createStadium } from './stadium.js';
+import { PHONE } from '../core/quality.js';
+
+// Extra lights of an arena. Not on phones: every pixel pays for them, and another number of lights
+// means building every shader again when the arena changes.
+const lamp = (...args) => {
+  const l = new THREE.PointLight(...args);
+  l.visible = !PHONE;
+  lamps.push(l);
+  return l;
+};
+const lamps = [];
 
 const C = CONFIG.court;
 
@@ -11,11 +25,12 @@ const OCEAN_PALETTE = {
 
 const LINE_THEMES = {
   beach: { main: 0xfffdf8, trim: 0x1e88e5, emissive: 0x000000, ei: 0, inner: 0xf7dca3, innerOp: 0.28 },
-  ice: { main: 0xffffff, trim: 0x38bdf8, emissive: 0x38bdf8, ei: 0.25, inner: 0xcbeeff, innerOp: 0.42 },
+  ice: { main: 0xffffff, trim: 0x38bdf8, emissive: 0x38bdf8, ei: 0.25, inner: 0x6fc3f2, innerOp: 0.5 },
   volcano: { main: 0xff9e40, trim: 0xff3d00, emissive: 0xff4500, ei: 0.65, inner: 0x382824, innerOp: 0.5 },
   neon: { main: 0x00f0ff, trim: 0xff2a85, emissive: 0x00e5ff, ei: 1.15, inner: 0x141b3d, innerOp: 0.72 },
   space: { main: 0xa78bfa, trim: 0x38bdf8, emissive: 0x8b5cf6, ei: 0.75, inner: 0x1e2444, innerOp: 0.55 },
   dojo: { main: 0xfef3c7, trim: 0xdc2626, emissive: 0xf59e0b, ei: 0.22, inner: 0xe6cfa8, innerOp: 0.44 },
+  candy: { main: 0xffffff, trim: 0xff4f8b, emissive: 0xff8db6, ei: 0.15, inner: 0xffb7d3, innerOp: 0.5 },
 };
 
 const thumbCache = {};
@@ -32,9 +47,12 @@ export function arenaThumb(arena) {
 
 // Multi-world living arena: Beach (Day/Sunset/Night), Glacier, Volcano, and Neon Stadium.
 export function createCourt(scene, models) {
-  const ground = addGround(scene);
+  const others = new Set(scene.children);
+  const stale = () => scene.userData.stale?.();
+  const ground = addGround(scene, stale);
   const courtLines = addCourtSurfaceAndLines(scene);
-  const backdrop = addBackdrop(scene);
+  const backdrop = addBackdrop(scene, stale);
+  for (const o of scene.children) if (!others.has(o)) o.userData.flat = true;
 
   const groups = {
     beach: new THREE.Group(),
@@ -43,13 +61,13 @@ export function createCourt(scene, models) {
     neon: new THREE.Group(),
     space: new THREE.Group(),
     dojo: new THREE.Group(),
+    candy: new THREE.Group(),
   };
   Object.values(groups).forEach((g) => scene.add(g));
 
   // Beach theme scenery
   const dunes = addSandDunes(groups.beach);
   const ocean = addOceanShore(groups.beach);
-  const bunting = addBunting(groups.beach);
   const torches = addTikiTorches(groups.beach);
   const skyLife = addSkyLife(groups.beach);
   addSidelineDetails(groups.beach);
@@ -70,11 +88,13 @@ export function createCourt(scene, models) {
   // Sakura Dojo theme scenery (warm glowing lantern lights + drifting pink cherry petals)
   const dojoFx = addDojoFx(groups.dojo);
 
-  const signs = [];
+  // Moving 3D decorations for every arena + a themed party when a point is scored.
+  const decor = createDecor(scene, groups);
+  const stadium = createStadium(scene);
+  const crowd = createCrowd(scene);
+
   const palms = [];
   const placedProps = new Set();
-  let lastScores = [0, 0];
-  let lastColors = ['#3fa9e0', '#f39a2b'];
   let activeTheme = 'beach';
 
   const attachProp = (p, model) => {
@@ -85,34 +105,33 @@ export function createCourt(scene, models) {
     const parent = groups[theme] ?? groups.beach;
     const prop = placeProp(model.clone(), p);
     parent.add(prop);
-    if (p.model === 'scoreboard') {
-      const draw = addScoreSign(parent, prop, false);
-      draw(lastScores, lastColors);
-      signs.push(draw);
-    }
-    if (p.model === 'neon_scoreboard') {
-      const draw = addScoreSign(parent, prop, true, theme === 'space' ? 'SPACE ARENA' : 'NEON ARENA');
-      draw(lastScores, lastColors);
-      signs.push(draw);
-    }
     if (p.model === 'palm_tree') palms.push({ obj: prop, baseYaw: p.yaw, phase: Math.random() * 6 });
   };
 
   for (const p of CONFIG.props) attachProp(p, models[p.model]);
 
+  // What weak devices may draw as one picture (core/still.js); swarms like snow and petals stay alive.
+  for (const o of scene.children) if (!others.has(o) && !o.userData.live && !o.isInstancedMesh) o.userData.still = true;
+  for (const g of Object.values(groups)) g.traverse((o) => { if (o.isInstancedMesh) o.userData.live = true; });
+
   let t = 0;
   return {
     syncProps(allModels) {
       for (const p of CONFIG.props) attachProp(p, allModels[p.model]);
+      stale();
     },
     setScore(scores, colors) {
-      lastScores = scores;
-      lastColors = colors;
-      signs.forEach((draw) => draw(scores, colors));
+      crowd.setColors(colors);
+      stadium.setScore(scores, colors);
     },
+    // Names and portraits of both teams for the big screen.
+    setTeams(teams) { stadium.setTeams(teams); },
     setArena(a) {
       activeTheme = a.theme ?? 'beach';
       for (const [k, g] of Object.entries(groups)) g.visible = k === activeTheme;
+      decor.setArena(a);
+      const { seat } = stadium.setArena(a);
+      crowd.setArena({ sky: a.sky, seat });
 
       ground.tint.set(a.sand);
       ground.setTheme(activeTheme);
@@ -127,14 +146,25 @@ export function createCourt(scene, models) {
         ocean.setPalette(pal);
         skyLife.setPalette(pal);
         torches.setGlow(pal.glow);
-        bunting.setGlow(pal.glow);
       }
     },
-    update(dt) {
+    // team 0 (left) or 1 (right) scored.
+    celebrate(team) {
+      decor.celebrate(team); stadium.celebrate(team); crowd.celebrate(team);
+    },
+    // The match is won by team 0 or 1: the big screen keeps saying so (null = over).
+    champion(team) { stadium.champion(team); },
+    // The crowd follows the ball and feels the rally.
+    watch(x, y, rally, pressure) { crowd.watch(x, y, rally, pressure); },
+    // quality: the view's auto quality step (0 best, 2 lowest).
+    update(dt, quality = 0) {
       t += dt;
+      for (const l of lamps) l.visible = !PHONE && quality < 2;
+      decor.update(dt, t, quality);
+      stadium.update(dt, t);
+      crowd.update(dt, t, quality);
       if (activeTheme === 'beach') {
         ocean.update(t);
-        bunting.update(t);
         torches.update(t);
         skyLife.update(dt, t);
         for (const p of palms) {
@@ -157,7 +187,7 @@ export function createCourt(scene, models) {
 }
 
 // Ground plane: tiled sand texture for Beach, frosty snow/volcanic basalt/cyber floor for themed arenas.
-function addGround(scene) {
+function addGround(scene, stale) {
   const W = 160;
   const D = 140;
   const mat = new THREE.MeshStandardMaterial({ color: CONFIG.colors.sand, roughness: 1 });
@@ -166,6 +196,8 @@ function addGround(scene) {
   let currentTheme = 'beach';
 
   const neonFloorTex = makeNeonFloorTexture();
+  const snowTex = makeSnowTexture();
+  snowTex.repeat.set(W / 14, D / 14);
 
   const applyMat = () => {
     if (currentTheme === 'neon') {
@@ -174,10 +206,10 @@ function addGround(scene) {
       mat.roughness = 0.35;
       mat.metalness = 0.25;
     } else if (currentTheme === 'ice') {
-      mat.map = sandTex;
+      mat.map = snowTex;
       mat.color.copy(tint);
-      mat.roughness = 0.45;
-      mat.metalness = 0.08;
+      mat.roughness = 0.55;
+      mat.metalness = 0.04;
     } else if (currentTheme === 'volcano') {
       mat.map = sandTex;
       mat.color.copy(tint);
@@ -188,6 +220,11 @@ function addGround(scene) {
       mat.color.copy(tint);
       mat.roughness = 0.85;
       mat.metalness = 0.12;
+    } else if (currentTheme === 'candy') { // sugar
+      mat.map = sandTex;
+      mat.color.copy(tint);
+      mat.roughness = 0.6;
+      mat.metalness = 0.02;
     } else if (currentTheme === 'dojo') {
       mat.map = sandTex;
       mat.color.copy(tint);
@@ -208,6 +245,7 @@ function addGround(scene) {
     tex.anisotropy = 8;
     sandTex = tex;
     applyMat();
+    stale();
   });
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(W, D), mat);
@@ -226,12 +264,49 @@ function addGround(scene) {
   };
 }
 
+// Packed snow: soft blue hollows, bright drifts and a few skate scratches. Tiles without a seam.
+function makeSnowTexture() {
+  const N = 512;
+  const c = document.createElement('canvas');
+  c.width = c.height = N;
+  const g = c.getContext('2d');
+  g.fillStyle = '#c3def2';
+  g.fillRect(0, 0, N, N);
+  const around = (f) => { for (const x of [-N, 0, N]) for (const y of [-N, 0, N]) { g.save(); g.translate(x, y); f(); g.restore(); } };
+  for (let i = 0; i < 60; i++) {
+    const [x, y, r] = [Math.random() * N, Math.random() * N, 30 + Math.random() * 70];
+    const rgb = i % 2 ? '226,241,252' : '158,200,231';
+    around(() => {
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, `rgba(${rgb},.5)`);
+      gr.addColorStop(1, `rgba(${rgb},0)`);
+      g.fillStyle = gr;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    });
+  }
+  g.lineCap = 'round';
+  for (let i = 0; i < 16; i++) {
+    const [x, y, a, l] = [Math.random() * N, Math.random() * N, Math.random() * 6.28, 30 + Math.random() * 60];
+    around(() => {
+      g.strokeStyle = 'rgba(240,250,255,.5)';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.quadraticCurveTo(x + Math.cos(a) * l, y + Math.sin(a) * l, x + Math.cos(a + 0.5) * l * 1.7, y + Math.sin(a + 0.5) * l * 1.7);
+      g.stroke();
+    });
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
 function addSandDunes(parent) {
   const duneGeo = new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2);
   const duneMat = new THREE.MeshStandardMaterial({ color: 0xebd09a, roughness: 1 });
   const dunes = [
-    [-16, -9, 7.5, 1.0, 5.0],
-    [16.5, -10, 8.0, 1.1, 5.2],
     [-13.5, 5.5, 5.5, 0.55, 4.0],
     [14, 5.5, 5.5, 0.55, 4.0],
   ];
@@ -334,7 +409,7 @@ function addSnowfall(parent) {
   const flakes = Array.from({ length: count }, () => ({
     x: (Math.random() - 0.5) * 24,
     y: Math.random() * 11,
-    z: -10 + Math.random() * 14,
+    z: -14 + Math.random() * 12, // always behind the ball (it plays at z 0)
     vy: 1.1 + Math.random() * 1.1,
     phase: Math.random() * 6.28,
     s: 0.6 + Math.random() * 0.7,
@@ -358,7 +433,7 @@ function addSnowfall(parent) {
 // --- VOLCANO THEME ---
 function addVolcanoFx(parent) {
   const glowLights = [-7.4, 7.4].map((x, i) => {
-    const pl = new THREE.PointLight(0xff6b2b, 6.5, 16, 1.7);
+    const pl = lamp(0xff6b2b, 6.5, 16, 1.7);
     pl.position.set(x, 3.6, -5.2);
     parent.add(pl);
     return { pl, phase: i * 2.4 };
@@ -408,9 +483,9 @@ function addNeonFx(parent) {
     parent.add(rail);
   }
 
-  const l1 = new THREE.PointLight(0x00e5ff, 6.5, 22, 1.6);
+  const l1 = lamp(0x00e5ff, 6.5, 22, 1.6);
   l1.position.set(-9, 5.5, -4);
-  const l2 = new THREE.PointLight(0xff2a85, 6.5, 22, 1.6);
+  const l2 = lamp(0xff2a85, 6.5, 22, 1.6);
   l2.position.set(9, 5.5, -4);
   parent.add(l1, l2);
 
@@ -449,9 +524,9 @@ function addSpaceFx(parent) {
   ufo.position.set(5.5, 7.6, -11.5);
   parent.add(ufo);
 
-  const l1 = new THREE.PointLight(0xa855f7, 6.5, 22, 1.6);
+  const l1 = lamp(0xa855f7, 6.5, 22, 1.6);
   l1.position.set(10.2, 3.2, -5.6);
-  const l2 = new THREE.PointLight(0x38bdf8, 5.5, 20, 1.6);
+  const l2 = lamp(0x38bdf8, 5.5, 20, 1.6);
   l2.position.set(-9.5, 4.4, -6.2);
   parent.add(l1, l2);
 
@@ -495,7 +570,7 @@ function addSpaceFx(parent) {
 // --- SAKURA DOJO THEME ---
 function addDojoFx(parent) {
   const lanterns = [-6.8, 6.8].map((x, i) => {
-    const pl = new THREE.PointLight(0xffb84d, 5.5, 14, 1.7);
+    const pl = lamp(0xffb84d, 5.5, 14, 1.7);
     pl.position.set(x, 2.0, -5.2);
     parent.add(pl);
     return { pl, phase: i * 2.2 };
@@ -586,85 +661,6 @@ function addOceanShore(parent) {
   };
 }
 
-function addBunting(parent) {
-  const poleMat = new THREE.MeshStandardMaterial({ color: 0x7c5330, roughness: 0.82 });
-  const cordMat = new THREE.MeshStandardMaterial({ color: 0x4b3523, roughness: 0.9 });
-  const flagColors = [0xff595e, 0xffca3a, 0x1982c4, 0x8ac926, 0xff924c, 0x9b5de5];
-  const flags = [];
-  const bulbs = [];
-
-  const spans = [
-    [new THREE.Vector3(-10.2, 2.35, -4.7), new THREE.Vector3(-4.5, 2.25, -5.1)],
-    [new THREE.Vector3(4.5, 2.25, -5.1), new THREE.Vector3(10.2, 2.35, -4.7)],
-  ];
-
-  for (const pt of [spans[0][0], spans[0][1], spans[1][0], spans[1][1]]) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.068, pt.y + 0.12, 8), poleMat);
-    post.position.set(pt.x, (pt.y + 0.12) / 2, pt.z);
-    post.castShadow = true;
-    parent.add(post);
-  }
-
-  const tri = new THREE.BufferGeometry();
-  tri.setAttribute('position', new THREE.Float32BufferAttribute([-0.15, 0, 0, 0.15, 0, 0, 0, -0.34, 0], 3));
-  tri.computeVertexNormals();
-
-  const bulbGeo = new THREE.SphereGeometry(0.065, 8, 6);
-  const bulbMat = new THREE.MeshStandardMaterial({
-    color: 0xfff5d6, emissive: 0xffb733, emissiveIntensity: 0, roughness: 0.3,
-  });
-
-  for (const [a, b] of spans) {
-    const count = 9;
-    const pts = [];
-    for (let i = 0; i <= count; i++) {
-      const u = i / count;
-      const p = a.clone().lerp(b, u);
-      p.y -= Math.sin(u * Math.PI) * 0.42;
-      pts.push(p);
-    }
-    const rope = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 18, 0.014, 6, false), cordMat);
-    parent.add(rope);
-
-    for (let i = 1; i < count; i++) {
-      const p = pts[i];
-      const mat = new THREE.MeshStandardMaterial({
-        color: flagColors[(i + Math.round(Math.abs(a.x))) % flagColors.length],
-        side: THREE.DoubleSide,
-        roughness: 0.6,
-      });
-      const flag = new THREE.Mesh(tri, mat);
-      flag.position.copy(p);
-      flag.castShadow = true;
-      parent.add(flag);
-      flags.push({ mesh: flag, phase: i * 0.7 + a.x });
-
-      if (i % 2 === 1) {
-        const bulb = new THREE.Mesh(bulbGeo, bulbMat);
-        bulb.position.set(p.x, p.y - 0.05, p.z + 0.02);
-        parent.add(bulb);
-        bulbs.push(bulb);
-      }
-    }
-  }
-
-  let glowTarget = 0;
-  return {
-    setGlow(g) {
-      glowTarget = g;
-      bulbMat.emissiveIntensity = g * 2.4;
-      bulbs.forEach((b) => { b.visible = g > 0.05; });
-    },
-    update(t) {
-      for (const f of flags) {
-        f.mesh.rotation.x = 0.22 + Math.sin(t * 3.4 + f.phase) * 0.24;
-        f.mesh.rotation.z = Math.cos(t * 2.1 + f.phase) * 0.08;
-      }
-      if (glowTarget > 0.05) bulbMat.emissiveIntensity = glowTarget * (2.2 + 0.3 * Math.sin(t * 4.5));
-    },
-  };
-}
-
 function addTikiTorches(parent) {
   const bambooMat = new THREE.MeshStandardMaterial({ color: 0x8d6338, roughness: 0.8 });
   const basketMat = new THREE.MeshStandardMaterial({ color: 0x5c3b1e, roughness: 0.85 });
@@ -699,7 +695,7 @@ function addTikiTorches(parent) {
     flames.push({ flame, phase: i * 1.9 });
 
     if (i < 2) {
-      const pl = new THREE.PointLight(0xff9c3b, 0, 14, 1.8);
+      const pl = lamp(0xff9c3b, 0, 14, 1.8);
       pl.position.set(x, 2.5, z + 0.6);
       parent.add(pl);
       lights.push({ light: pl, phase: i * 2.1 });
@@ -822,7 +818,7 @@ function addSidelineDetails(parent) {
 }
 
 // --- BACKDROP (photos for Beach + procedural painted panoramic worlds for Glacier, Volcano, Neon) ---
-function addBackdrop(scene) {
+function addBackdrop(scene, stale) {
   const B = CONFIG.backdrop;
   const mat = new THREE.MeshBasicMaterial({ fog: false, color: CONFIG.colors.sky });
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
@@ -841,6 +837,7 @@ function addBackdrop(scene) {
     mat.map = tex;
     mat.color.set(0xffffff);
     mat.needsUpdate = true;
+    stale();
   };
 
   for (const a of CONFIG.arenas) {
@@ -996,52 +993,6 @@ function paintThemeBackdropCanvas(theme, w, h) {
     g.fillRect(0, horizon + 2, w, h - horizon);
   }
   return c;
-}
-
-// Live score painted onto either the wooden beach sign or the cyber neon screen.
-function addScoreSign(parent, prop, isNeon, title = 'BLOB VOLLEY') {
-  const box = new THREE.Box3().setFromObject(prop);
-  const size = box.getSize(new THREE.Vector3());
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 256;
-  const g = c.getContext('2d');
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-
-  const S = isNeon
-    ? { x: 0.5, y: 0.53, width: 0.72, height: 0.62, dz: 0.04 }
-    : CONFIG.court.sign;
-
-  const mat = isNeon
-    ? new THREE.MeshBasicMaterial({ map: tex, transparent: true })
-    : new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.9 });
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(size.x * S.width, size.y * S.height), mat);
-  plane.position.set(box.min.x + size.x * S.x, box.min.y + size.y * S.y, box.max.z + S.dz);
-  parent.add(plane);
-
-  const text = (str, x, y, px, fill) => {
-    g.font = `900 ${px}px system-ui, sans-serif`;
-    g.lineWidth = px * 0.16;
-    g.strokeStyle = isNeon ? '#080e26' : '#2a1608';
-    g.strokeText(str, x, y);
-    g.fillStyle = fill;
-    g.fillText(str, x, y);
-  };
-  const draw = (scores = [0, 0], colors = ['#3fa9e0', '#f39a2b']) => {
-    g.clearRect(0, 0, 512, 256);
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.lineJoin = 'round';
-    text(title, 256, 52, 48, isNeon ? '#00f0ff' : '#ffcc2e');
-    text(String(scores[0]), 150, 165, 120, colors[0]);
-    text('-', 256, 160, 100, '#ffffff');
-    text(String(scores[1]), 362, 165, 120, colors[1]);
-    tex.needsUpdate = true;
-  };
-  draw();
-  return draw;
 }
 
 function placeProp(model, p) {

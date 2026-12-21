@@ -6,6 +6,7 @@ const EVENTS = {
   neon: { id: 'double', icon: '⚡', name: '2x SCORE TIME', color: '#f472b6', duration: 8.0 },
   space: { id: 'lowg', icon: '🌌', name: 'ZERO-G SURGE', color: '#a78bfa', duration: 7.0 },
   dojo: { id: 'wind', icon: '🌸', name: 'SAKURA WIND', color: '#f472b6', duration: 6.5 },
+  candy: { id: 'sugar', icon: '🍭', name: 'SUGAR RUSH · SUPERS FILL FAST', color: '#ff5f97', duration: 7.0 },
 };
 
 export class ArenaEvents {
@@ -35,6 +36,11 @@ export class ArenaEvents {
 
   get doubleScore() {
     return this.active?.id === 'double';
+  }
+
+  // Super bars fill much faster (supers.js)
+  get sugar() {
+    return this.active?.id === 'sugar';
   }
 
   get lowGrav() {

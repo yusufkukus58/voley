@@ -7,7 +7,9 @@ const DEFAULT = { p1: 'blue', p2: 'orange', arena: 'day', powerups: true, rule: 
 
 export function loadSetup() {
   try {
-    return { ...DEFAULT, ...JSON.parse(localStorage.getItem(KEY)) };
+    const setup = { ...DEFAULT, ...JSON.parse(localStorage.getItem(KEY)) };
+    setup.arena = arenaById(setup.arena).id;
+    return setup;
   } catch {
     return { ...DEFAULT };
   }

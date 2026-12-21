@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config/config.js';
+import { mergeSame } from '../core/merge.js';
 
 const C = CONFIG.court;
 const NET_BOTTOM = 1.05; // bottom edge of net fabric above the sand
@@ -24,13 +25,16 @@ export class Net {
   }
 
   // Trigger a visible spring shake when the ball bounces off the net.
-  hit(dir = 1, strength = 1) {
+  // y: height of the hit, where the ripple starts.
+  hit(dir = 1, strength = 1, y = C.netHeight) {
     this.hitDir = dir >= 0 ? 1 : -1;
+    this.ripple = { t: 0, y: Math.min(y, C.netHeight), amp: this.hitDir * Math.min(0.42, 0.08 + strength * 0.022) };
     this.wobbleVel += this.hitDir * Math.min(2.2, 0.7 + strength * 0.14);
   }
 
   update(dt) {
     if (!this.meshGroup) return;
+    this.updateRipple(dt);
     if (Math.abs(this.wobble) < 0.0005 && Math.abs(this.wobbleVel) < 0.0005) {
       this.wobble = this.wobbleVel = 0;
       this.meshGroup.position.x = 0;
@@ -46,6 +50,33 @@ export class Net {
     const clamped = Math.max(-0.14, Math.min(0.14, this.wobble));
     this.meshGroup.position.x = clamped * 0.65;
     this.meshGroup.rotation.z = -clamped * 0.12;
+  }
+
+  // A wave runs up and down the fabric from where the ball hit: the cords bulge, swing back, settle.
+  updateRipple(dt) {
+    const r = this.ripple;
+    if (!r) return;
+    r.t += dt;
+    const done = r.t > 1.1;
+    const bulge = (y) => {
+      if (done) return 0;
+      const d = Math.abs(y - r.y);
+      const reach = Math.exp(-(d * d) / (0.12 + r.t * 1.6));
+      return r.amp * reach * Math.exp(-4.2 * r.t) * Math.cos(17 * r.t - 3.2 * d);
+    };
+    const pos = this.fabric.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) pos.setZ(i, bulge(this.fabric.position.y + pos.getY(i)));
+    pos.needsUpdate = true;
+    for (const c of this.cords) c.position.x = bulge(c.position.y) * (c.userData.give ?? 1);
+    this.swingRibs(bulge);
+    if (done) this.ripple = null;
+  }
+
+  // The thin cords across the net (one mesh); bulge(y): how far each one is pushed aside.
+  swingRibs(bulge) {
+    const m = new THREE.Matrix4();
+    this.ribY.forEach((y, i) => this.ribs.setMatrixAt(i, m.makeTranslation(bulge(y), y, 0)));
+    this.ribs.instanceMatrix.needsUpdate = true;
   }
 
   buildVisuals() {
@@ -126,6 +157,8 @@ export class Net {
       this.group.add(stake);
     }
 
+    mergeSame(this.group); // posts, ropes and stakes stand still
+
     // Flexible net body (moves subtly on ball impact)
     this.meshGroup = new THREE.Group();
     const netH = C.netHeight - NET_BOTTOM;
@@ -144,21 +177,21 @@ export class Net {
       roughness: 0.85,
       color: 0xffffff,
     });
-    const meshPlane = new THREE.Mesh(new THREE.PlaneGeometry(netSpan, netH), netMat);
+    const meshPlane = new THREE.Mesh(new THREE.PlaneGeometry(netSpan, netH, 1, 18), netMat);
     meshPlane.rotation.y = Math.PI / 2;
     meshPlane.position.set(0, netMidY, 0);
     this.meshGroup.add(meshPlane);
+    this.fabric = meshPlane; // its local z is the world's x
+    this.cords = [];         // everything that swings with the fabric
 
     // Subtle thin dark-edge mesh frame ribs along Z so depth is crisp from front view
     const cordMat = new THREE.MeshStandardMaterial({ color: 0xeaf4ff, roughness: 0.6 });
     const rowCount = 6;
-    for (let i = 1; i < rowCount; i++) {
-      const y = NET_BOTTOM + (netH * i) / rowCount;
-      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, netSpan, 6), cordMat);
-      cord.rotation.x = Math.PI / 2;
-      cord.position.set(0, y, 0);
-      this.meshGroup.add(cord);
-    }
+    this.ribs = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.008, 0.008, netSpan, 6).rotateX(Math.PI / 2), cordMat, rowCount - 1);
+    this.ribY = Array.from({ length: rowCount - 1 }, (_, i) => NET_BOTTOM + (netH * (i + 1)) / rowCount);
+    this.ribs.frustumCulled = false;
+    this.swingRibs(() => 0);
+    this.meshGroup.add(this.ribs);
 
     // Crisp bright white top tape band (with vibrant blue trim line like pro beach volley)
     const tapeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 });
@@ -166,23 +199,28 @@ export class Net {
     const topBand = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.13, netSpan), tapeMat);
     topBand.position.set(0, C.netHeight - 0.065, 0);
     topBand.castShadow = true;
+    topBand.userData.give = 0.45;
     this.meshGroup.add(topBand);
 
     const topTrim = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.028, netSpan), trimMat);
     topTrim.position.set(0, C.netHeight - 0.065, 0);
+    topTrim.userData.give = 0.45;
     this.meshGroup.add(topTrim);
 
     // Bottom tape band
     const botBand = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.07, netSpan), tapeMat);
     botBand.position.set(0, NET_BOTTOM + 0.035, 0);
     this.meshGroup.add(botBand);
+    this.cords.push(topBand, topTrim, botBand);
 
     // Vertical sideline tape strips on the net at z = ±C.depth/2
+    const sides = new THREE.Group();
     for (const zSign of [-1, 1]) {
       const sideBand = new THREE.Mesh(new THREE.BoxGeometry(0.055, netH, 0.07), tapeMat);
       sideBand.position.set(0, netMidY, zSign * (C.depth / 2));
-      this.meshGroup.add(sideBand);
+      sides.add(sideBand);
     }
+    this.meshGroup.add(mergeSame(sides));
 
     this.group.add(this.meshGroup);
   }

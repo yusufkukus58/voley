@@ -1,0 +1,163 @@
+/* The heroes screen for one player: the showroom behind it, the hero's card and its upgrade on the left, the
+   hero itself on the glowing stage, its numbers on the right, all heroes in one strip below. */
+#menu .pick-room, #menu .hero-step, #menu .h-card, #menu .arena-open { display: none; }
+#menu .hero > :is(.h-left, .h-mid, .h-right) { display: contents; }
+#menu .hero-btns { order: 5; }
+
+#menu .pick-screen.solo { --foot: clamp(52px, 12vh, 84px); --list: clamp(88px, 21vh, 150px); --low: calc(var(--foot) + var(--list)); --edge: max(clamp(12px, 1.8vw, 30px), env(safe-area-inset-left));
+  position: absolute; inset: 0; width: auto; display: block; overflow: hidden; background: #1b1733; }
+#menu .pick-screen.solo.hidden { display: none; }
+
+/* The painted stage of the room lies exactly under the hero's feet, on every screen shape */
+#menu .solo .pick-room { --rh: calc(max(56.25vw, 100vh) * 1.1); display: block; position: absolute; left: 50%; top: calc((100vh - var(--low)) * .875 - var(--rh) * .708); height: var(--rh); width: calc(var(--rh) * 1.7778); max-width: none; translate: -50% 0; pointer-events: none; animation: psRoom .9s var(--soft) both; }
+#menu .pick-screen.solo::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(12,10,34,.72), transparent 18%), linear-gradient(0deg, #14112b calc(var(--low) * .72), rgba(20,17,43,.5) var(--low), transparent calc(var(--low) + 9vh)), linear-gradient(90deg, rgba(12,10,34,.46), transparent 32%, transparent 68%, rgba(12,10,34,.46)); }
+@keyframes psRoom { from { scale: 1.1; opacity: .3; } }
+
+#menu .solo .pick-title { position: absolute; z-index: 4; left: calc(var(--edge) + clamp(46px, 11vh, 72px)); top: clamp(9px, 2.6vh, 22px); font-size: clamp(19px, 5vh, 36px); line-height: 1.15; display: block; letter-spacing: 1px; }
+#menu .solo .coins { z-index: 4; left: auto; right: var(--edge); top: clamp(8px, 2.4vh, 20px); bottom: auto; }
+
+/* ---------- hero ---------- */
+#menu .pick-screen.solo .hero { position: absolute; z-index: 2; inset: 0 var(--edge) var(--low); width: auto; padding: 0; display: grid; align-items: stretch; grid-template: 100% / minmax(0, 26fr) minmax(0, 48fr) minmax(0, 26fr); border-radius: 0; background: none; box-shadow: none; overflow: visible; animation: none; }
+#menu .solo .hero .hc-rim, #menu .solo .hero-tag, #menu .solo .hero-pwr { display: none; }
+#menu .solo .hero > .h-left { grid-column: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: clamp(6px, 1.6vh, 14px); padding: clamp(50px, 12.5vh, 84px) 0 clamp(6px, 1.8vh, 18px); position: relative; animation: pSlideL .5s .05s var(--soft) both; }
+#menu .solo .hero > .h-mid { grid-column: 2; display: block; position: relative; }
+#menu .solo .hero > .h-right { grid-column: 3; grid-row: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: clamp(3px, 1vh, 9px); padding: clamp(50px, 12.5vh, 84px) 0 clamp(6px, 1.8vh, 18px); text-align: left; animation: pSlideR .5s .05s var(--soft) both; }
+
+/* left: card, mastery, upgrade */
+#menu .solo .h-card { display: block; width: min(62%, clamp(84px, 25vh, 190px)); filter: drop-shadow(0 8px 14px rgba(0,0,0,.5)); }
+#menu .solo .h-card .hc-hero { max-height: none; }
+#menu .solo .h-card.new .hc { animation: psCard .5s var(--spring); }
+@keyframes psCard { from { transform: rotateY(90deg) scale(.8); } }
+#menu .solo .hero .hero-mast { right: 2%; top: auto; bottom: calc(clamp(6px, 1.8vh, 18px) + clamp(66px, 17vh, 112px)); }
+#menu .solo .hero .hero-mast .mm { --s: clamp(44px, 11vh, 74px); }
+#menu .solo .hero .hero-mast small { display: block; font-size: clamp(8px, 1.9vh, 12px); padding: 1px 7px; }
+#menu .solo .hero-btns { order: 0; margin: 0; align-self: stretch; justify-content: stretch; display: grid; gap: clamp(6px, 1.4vh, 10px); }
+#menu .solo .hero-btns button { margin: 0; min-width: 0; padding: 0 8px; height: clamp(28px, 7.2vh, 46px); display: flex; align-items: center; justify-content: center; gap: 5px; border: 0; border-radius: clamp(9px, 2vh, 14px); color: #fff; font-family: 'Lilita One', 'Fredoka', sans-serif; font-weight: 400; font-size: clamp(13px, 3.4vh, 21px); letter-spacing: .4px; text-shadow: 0 2px 0 rgba(0,0,0,.35); white-space: nowrap; }
+#menu .solo .hero-btns .upgrade { order: -1; background: linear-gradient(180deg, #8b97ad, #5b667d); box-shadow: 0 0 0 2.5px #0f1526, inset 0 2px 0 rgba(255,255,255,.35), inset 0 -4px 0 rgba(0,0,0,.25); }
+#menu .solo .hero-btns .upgrade.afford { background: linear-gradient(180deg, #b6ff5e, #58d02a 48%, #2fa51d 52%, #39b824); box-shadow: 0 0 0 2.5px #0f1526, inset 0 2px 0 rgba(255,255,255,.65), inset 0 -4px 0 rgba(10,90,14,.6); position: relative; z-index: 0; animation: none; }
+#menu .solo .hero-btns .upgrade.max { color: #4a2c00; text-shadow: none; background: linear-gradient(180deg, #ffe98a, #f6ad1c); }
+#menu .solo .hero-btns .upgrade b { font-weight: 400; color: #fff; }
+#menu .solo .hero-btns .kit { background: linear-gradient(180deg, #c084fc, #7e22ce); box-shadow: 0 0 0 2.5px #0f1526, inset 0 2px 0 rgba(255,255,255,.4), inset 0 -4px 0 rgba(50,8,90,.5); }
+/* The strip cuts off what stands out of it: a tighter glow */
+#menu .pick-screen.solo .card.hcard.sel::after { inset: -4px; box-shadow: 0 0 7px 1px #ffcc2e, inset 0 0 10px #ffcc2e; }
+/* Breathing light of the green buttons: a ready-made glow that fades in and out. Nothing is painted again. */
+#menu .solo .pick-opts > .play:not(.locked) { position: relative; z-index: 0; animation: none; }
+:is(#menu .solo .hero-btns .upgrade.afford, #menu .solo .pick-opts > .play:not(.locked))::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: rgba(255,255,255,.17); box-shadow: 0 0 15px 5px #8dff6a; opacity: 0; animation: psBreath 1.5s ease-in-out infinite; }
+@keyframes psBreath { 50% { opacity: 1; } }
+
+/* middle: the hero on the stage */
+#menu .pick-screen.solo .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; aspect-ratio: auto; cursor: pointer; }
+#menu .solo .h-mid::before { content: ''; position: absolute; left: 50%; bottom: 4%; width: min(86%, 62vh); height: 96%; translate: -50% 0; pointer-events: none; background: radial-gradient(50% 46% at 50% 56%, color-mix(in srgb, var(--rc) 62%, #fff), color-mix(in srgb, var(--rc) 45%, transparent) 48%, transparent); opacity: .5; }
+@media (max-height: 370px) { #menu .pick-screen.solo .coins { zoom: .8; } } /* off the hero's name */
+/* Weak devices: nothing here may move all the time. Two dozen hopping dots and two breathing glows alone took
+   a phone from 60 to 38 pictures a second. What the painted room covers is not drawn either. */
+.q-low #menu :is(.card .up-dot, .upgrade.afford, .solo .hero-btns .upgrade.afford, .ball-label.afford, .skin-label.afford, .pick-screen .play), .q-low .sb p .nx { animation: none !important; }
+.q-low #menu .pick-screen .grid .card { animation: none; }
+.q-low #menu .solo .h-card { filter: none; } /* turns every time; the card has a shadow of its own */
+/* The picked card alone keeps its life: a sweep of light, sparks and the breathing ring */
+.q-low #menu .pick-screen :is(.card.hcard.sel, .h-card) .hc-shine { animation: hcShine 3.4s .5s ease-in-out infinite !important; }
+.q-low #menu .pick-screen .card.hcard.sel::after { animation: hcRing 1.3s ease-in-out infinite alternate !important; }
+.q-low #menu .pick-screen .card.hcard.sel > .hc:is(.r-epic, .r-legendary)::after { animation: hcSparks 2.2s linear infinite !important; }
+.q-low.in-menu #menu.picking:has(.pick-screen.solo) .backdrop, .q-low.in-menu:has(#menu.picking .pick-screen.solo) #game canvas { visibility: hidden; }
+#menu .solo .hero-step { display: flex; align-items: center; justify-content: center; position: absolute; z-index: 3; top: 52%; width: clamp(34px, 9.5vh, 60px); height: clamp(34px, 9.5vh, 60px); min-width: 0; padding: 0 0 2px; border: 0; border-radius: 50%; color: #fff; font-size: clamp(22px, 6vh, 38px); line-height: 1; background: linear-gradient(180deg, #5b6a92, #27304d); box-shadow: 0 0 0 2.5px #0f1526, inset 0 2px 0 rgba(255,255,255,.35), 0 5px 10px rgba(0,0,0,.4); }
+#menu .solo .hero-step.prev { left: 1.5%; }
+#menu .solo .hero-step.next { right: 1.5%; }
+#menu .solo .wear { position: absolute; left: 50%; bottom: clamp(1px, .6vh, 6px); translate: -50% 0; margin: 0; z-index: 3; }
+#menu .solo .skin-row { padding: 2px; border-radius: 99px; background: rgba(15,21,38,.82); box-shadow: 0 0 0 2px rgba(255,255,255,.2); }
+#menu .solo .skin-row button { border-radius: 99px; background: none; border: 0; box-shadow: none; padding: 2px 9px; font-size: clamp(10px, 2.4vh, 14px); }
+#menu .solo .skin-row .skin-label.afford { background: #58b832; }
+
+/* right: name and numbers */
+#menu .solo .hero-rar { position: absolute; z-index: 3; left: 50%; top: clamp(12px, 3.4vh, 26px); translate: -50% 0; margin: 0; padding: 2px 14px; color: #14233f; font-size: clamp(10px, 2.5vh, 15px); box-shadow: 0 0 0 2.5px #0f1526, 0 0 18px var(--rc); }
+#menu .solo .hero-name { font-family: 'Lilita One', 'Fredoka', sans-serif; font-weight: 400; font-size: min(clamp(22px, 7.4vh, 50px), calc(38vw / var(--len, 6))); line-height: .95; text-align: left; white-space: nowrap; }
+#menu .solo .hero-title { display: block; margin: 0 0 clamp(0px, .6vh, 6px); font-size: clamp(9px, 2.3vh, 14px); color: color-mix(in srgb, var(--rc) 60%, #fff); opacity: 1; text-shadow: 0 1px 3px #000; }
+#menu .solo .stats { display: grid; gap: clamp(4px, 1.2vh, 10px); padding: clamp(6px, 1.8vh, 14px) clamp(8px, 2vh, 16px); border-radius: clamp(10px, 2.2vh, 16px); background: rgba(15,21,38,.74); box-shadow: 0 0 0 2px rgba(255,255,255,.16), 0 8px 16px rgba(0,0,0,.3); }
+.sb { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: clamp(6px, 1.6vh, 12px); font-family: 'Lilita One', 'Fredoka', sans-serif; font-size: clamp(10.5px, 2.8vh, 17px); line-height: 1; color: #fff; }
+.sb .pico { height: 1.75em; width: auto; display: block; }
+.sb > div { min-width: 0; }
+.sb > div > span { display: block; margin-bottom: .22em; font-size: .86em; letter-spacing: .5px; text-shadow: 0 1px 2px #000; }
+.sb > div > p { position: relative; margin: 0; height: clamp(7px, 1.9vh, 13px); border-radius: 99px; background: #0a0f1e; box-shadow: 0 0 0 1.5px rgba(255,255,255,.28); overflow: hidden; }
+/* The bars slide in instead of growing: a growing width makes a phone lay out the page again for each picture. */
+.sb p i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; width: 100%; transform: translateX(calc(var(--w, 0%) - 100%)); transition: transform .55s var(--soft); }
+.sb p .nx { background: #6bdc4a; animation: psNext 1s ease-in-out infinite alternate; }
+.sb p .up { background: linear-gradient(180deg, #b7ff83, #4fc02f); }
+.sb p .ba { background: linear-gradient(180deg, #ffe783, #ff9f1c); }
+@keyframes psNext { from { opacity: .15; } to { opacity: .75; } }
+.sb > b { min-width: 1.6em; text-align: right; font-weight: 400; font-size: 1.15em; color: #ffd94a; }
+.sb.sum { padding-top: clamp(3px, .9vh, 8px); border-top: 1.5px solid rgba(255,255,255,.18); grid-template-columns: 1fr auto; }
+.sb.sum > b { font-size: 1.4em; }
+#menu .solo .hero-super { align-self: stretch; margin: clamp(2px, .8vh, 8px) 0 0; display: flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: clamp(9px, 2vh, 14px) clamp(9px, 2vh, 14px) 0 0; font-family: 'Lilita One', 'Fredoka', sans-serif; font-weight: 400; font-size: clamp(12px, 3.1vh, 19px); background: linear-gradient(180deg, #ffe36b, #ffb21d); }
+#menu .solo .hero-super-desc { display: block; margin: calc(clamp(3px, 1vh, 9px) * -1) 0 0; padding: 4px 12px 6px; border-radius: 0 0 clamp(9px, 2vh, 14px) clamp(9px, 2vh, 14px); background: rgba(15,21,38,.74); font-size: clamp(9.5px, 2.35vh, 14px); font-weight: 600; line-height: 1.15; text-align: left; opacity: 1; }
+
+/* ---------- all heroes in one strip ---------- */
+#menu .pick-screen.solo .pick-main { display: block; }
+#menu .pick-screen.solo .grid { position: absolute; z-index: 3; left: 0; right: 0; bottom: var(--foot); height: var(--list); box-sizing: border-box; display: flex; align-items: center; gap: clamp(9px, 1.9vh, 15px); padding: 0 var(--edge); overflow: auto hidden; scrollbar-width: none; touch-action: pan-x; overscroll-behavior: contain; }
+#menu .pick-screen.solo .grid::-webkit-scrollbar { display: none; }
+#menu .pick-screen.solo .card.hcard { flex: none; width: clamp(50px, 12.8vh, 94px); }
+@media (min-width: 960px) and (min-height: 600px) {
+  #menu .pick-screen.solo { --tile: min(8.9vw, 17.5vh, 185px); --list: calc(var(--tile) * 1.62); }
+  #menu .pick-screen.solo .card.hcard { width: var(--tile); }
+  #menu .solo .hero > .h-left, #menu .solo .hero > .h-right {
+    width: min(100%, 40vh, 410px);
+    justify-self: center;
+    justify-content: center;
+  }
+  #menu .solo .hero > .h-left {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-content: center;
+    align-items: center;
+    justify-content: center;
+  }
+  #menu .solo .h-card { width: min(14vw, 22vh, 190px); }
+  #menu .solo .hero .hero-mast { position: static; }
+  #menu .solo .hero .hero-mast .mm { --s: min(6vw, 8vh, 64px); }
+  #menu .solo .hero-btns { grid-column: 1 / -1; min-width: min(23vw, 36vh, 370px); }
+}
+#menu .pick-screen.solo .card.hcard .up-dot { width: clamp(15px, 3.6vh, 22px); height: clamp(15px, 3.6vh, 22px); }
+
+/* ---------- drawn on the canvas (stage/pickStage.js) ----------
+   The page only keeps the room and the touches of what the canvas shows. */
+#menu .pick-screen.solo.gl .h-mid { position: relative; z-index: 0; cursor: pointer; }
+#menu .pick-screen.solo.gl :is(.h-left, .h-right) { position: relative; z-index: 1; pointer-events: none; }
+#menu .pick-screen.solo.gl .h-left button { pointer-events: auto; }
+#menu .pick-screen.solo.gl .hero canvas { z-index: 0; pointer-events: none; }
+#menu .pick-screen.solo.gl .h-mid::before, #menu .pick-screen.solo.gl .hero-rar, #menu .pick-screen.solo.gl .h-right > *,
+#menu .pick-screen.solo.gl .hc > *, #menu .pick-screen.solo.gl .hc::after, #menu .pick-screen.solo.gl .card.hcard > :not(.hc), #menu .pick-screen.solo.gl .card.hcard.sel::after { display: none; }
+#menu .pick-screen.solo.gl .h-card, #menu .pick-screen.solo.gl.tray :is(.grid, .hero) { filter: none; }
+#menu .pick-screen.solo.gl .hero-mast { opacity: 0; }
+/* The canvas draws the room too, so every full-screen layer below it is switched off */
+#menu .pick-screen.solo.gl { background: none; }
+#menu .pick-screen.solo.gl .pick-room, #menu .pick-screen.solo.gl::after { display: none; }
+#menu.covered { background: none; }
+#menu.covered :is(.mood, .backdrop) { visibility: hidden; }
+#menu .pick-screen.solo.gl .card.hcard, #menu .pick-screen.solo.gl .card.hcard:is(.sel, :hover, :active) { transform: none; animation: none; transition: none; }
+
+/* ---------- foot: where and how to play ---------- */
+#menu .pick-screen.solo .pick-bottom { position: absolute; z-index: 4; left: var(--edge); right: var(--edge); bottom: clamp(7px, 1.6vh, 16px); height: calc(var(--foot) - clamp(10px, 2.4vh, 22px)); display: block; }
+#menu .solo .pick-opts { height: 100%; flex-wrap: nowrap; justify-content: flex-start; align-items: stretch; gap: clamp(6px, .9vw, 14px); }
+#menu .solo .pick-opts > button, #menu .solo .ball-pick { border-radius: clamp(10px, 2.2vh, 15px); border: 0; box-shadow: 0 0 0 2.5px #0f1526, inset 0 2px 0 rgba(255,255,255,.28), inset 0 -3px 0 rgba(0,0,0,.25); padding-top: 0; padding-bottom: 0; white-space: nowrap; }
+#menu .solo .arena-open { display: flex; align-items: flex-end; width: clamp(96px, 15vw, 190px); padding: 0 8px 3px; background: center 62% / cover; color: #fff; font-size: clamp(11px, 2.7vh, 16px); text-shadow: 0 0 4px #000, 0 2px 2px #000; }
+#menu .solo .arena-open::after { content: '▴'; margin-left: auto; transition: rotate .2s; }
+#menu .solo.tray .arena-open::after { rotate: 180deg; }
+#menu .solo .pick-opts > .play { margin-left: auto; font-family: 'Lilita One', 'Fredoka', sans-serif; font-weight: 400; font-size: clamp(20px, 5.4vh, 38px); letter-spacing: 1px; padding: 0 clamp(22px, 3.4vw, 60px); background: linear-gradient(180deg, #b6ff5e, #58d02a 48%, #2fa51d 52%, #39b824); text-shadow: 0 3px 0 #12420f; }
+#menu .solo .pick-opts > .play.locked { background: linear-gradient(180deg, #8b97ad, #5b667d); text-shadow: none; }
+#menu .solo .pick-opts > .back { position: fixed; left: var(--edge); top: clamp(7px, 2vh, 18px); width: clamp(38px, 9.6vh, 62px); height: clamp(38px, 9.6vh, 62px); padding: 0; font-size: 0; border-radius: 50%; background: linear-gradient(180deg, #5fc0ff, #1c78d6); }
+#menu .solo .pick-opts > .back::before { content: '◀'; font-size: clamp(17px, 4.4vh, 28px); margin-right: 3px; }
+#menu .solo .arenas { display: none; }
+#menu .solo.tray :is(.grid, .hero) { opacity: .28; filter: blur(1.5px); pointer-events: none; transition: opacity .18s, filter .18s; }
+#menu .solo.tray .arenas { display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(8px, 1.6vh, 14px); position: absolute; left: 0; bottom: calc(100% + clamp(8px, 2vh, 18px)); width: min(720px, 84vw); padding: clamp(10px, 2.4vh, 18px); border-radius: 18px; background: linear-gradient(180deg, #34416a, #1c2340); box-shadow: 0 0 0 3px #0f1526, inset 0 2px 0 rgba(255,255,255,.25), 0 18px 40px rgba(0,0,0,.6); animation: pPopIn .28s var(--spring) both; transform-origin: 8% 100%; }
+#menu .solo.tray .arena { width: auto; }
+#menu .solo.tray .arena span { font-size: clamp(8.5px, 2.2vh, 13px); }
+.still #menu .pick-screen.solo * { animation-duration: .01s; }
+@media (max-width: 800px) {
+  #menu .solo .pick-opts > .play { padding: 0 18px; }
+  #menu .solo .toggle { font-size: 10.5px; padding: 0 8px; }
+}
+@media (max-height: 390px) {
+  #menu .solo .hero-title { display: none; }
+  #menu .solo .h-card { width: clamp(70px, 21vh, 90px); }
+}
+/* 24 blurred shadows at once are too much for a weak phone */
+.q-low #menu .card.hcard .hc:not(.locked) .hc-hero { filter: none; }
+.q-low #menu .card.hcard .hc-in::before { filter: none; }

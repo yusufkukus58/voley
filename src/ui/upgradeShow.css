@@ -1,0 +1,40 @@
+/* Hero level-up and unlock show (upgradeShow.js). --rc: color of the hero's rarity. */
+.hu { position: fixed; inset: 0; z-index: 62; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(14px, 4.4vh, 38px); color: #fff; cursor: pointer; user-select: none;
+  font-family: 'Fredoka', system-ui, sans-serif; background: radial-gradient(circle at 50% 52%, color-mix(in srgb, var(--rc) 52%, #14233f), #0a1224 74%); animation: coFade .22s both; }
+.hu canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
+.hu-rays { position: absolute; left: 50%; top: 52%; width: 200vmax; height: 200vmax; margin: -100vmax; opacity: .12; transition: opacity .4s; background: repeating-conic-gradient(transparent 0deg 8deg, #fff 12deg 15deg, transparent 20deg);
+  -webkit-mask: radial-gradient(closest-side, #000 6%, transparent 60%); mask: radial-gradient(closest-side, #000 6%, transparent 60%); animation: coSpin 40s linear infinite; }
+.hu.open .hu-rays { opacity: .42; }
+.hu-title { position: relative; z-index: 2; font-family: 'Lilita One', 'Fredoka', sans-serif; font-size: clamp(30px, 9vh, 72px); line-height: 1; color: #ffe27a; -webkit-text-stroke: clamp(5px, 1.3vh, 10px) #14233f; paint-order: stroke fill; visibility: hidden; }
+.hu.open .hu-title { visibility: visible; animation: coPopIn .45s cubic-bezier(.3, 1.6, .5, 1) both; }
+.hu-main { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: clamp(22px, 5vw, 64px); }
+.hu-card { flex: none; width: min(46vh, 34vw, 330px); translate: calc(min(19vw, 190px)) 0; transition: translate .45s .12s cubic-bezier(.3, 1.3, .5, 1); animation: coPopIn .4s cubic-bezier(.3, 1.5, .5, 1) both; }
+.hu.open .hu-card { translate: 0 0; }
+.hu.charge .hu-card > .hc { animation: huShake .08s linear infinite alternate; }
+.hu.turn .hu-card > .hc { animation: huTurn .85s cubic-bezier(.3, .5, .3, 1) both; }
+.hu-side { display: flex; flex-direction: column; gap: clamp(6px, 1.5vh, 11px); width: min(44vw, 350px); visibility: hidden; }
+.hu.open .hu-side { visibility: visible; }
+.hu.open .hu-side > * { animation: huRow .42s calc(.22s + var(--i, 4) * .07s) cubic-bezier(.3, 1.5, .5, 1) both; }
+.hu-stat { display: flex; align-items: center; gap: 10px; padding: clamp(5px, 1.3vh, 10px) 14px; border-radius: 16px; border: 2px solid rgba(255,255,255,.24); background: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.04)), rgba(8,16,34,.5); box-shadow: 0 4px 0 rgba(5,10,24,.5); }
+.hu-stat span { width: 1.5em; font-size: clamp(16px, 3.4vh, 24px); text-align: center; }
+.hu-stat b { flex: 1; font-size: clamp(13px, 2.6vh, 18px); font-weight: 700; }
+.hu-stat em { font-style: normal; font-family: 'Lilita One', 'Fredoka', sans-serif; font-size: clamp(20px, 4.6vh, 32px); line-height: 1; min-width: 1.7em; text-align: right; -webkit-text-stroke: 4px #14233f; paint-order: stroke fill; }
+.hu-stat > i { font-style: normal; font-weight: 700; font-size: clamp(12px, 2.3vh, 16px); padding: 1px 8px; border-radius: 99px; background: #4fb52f; }
+.hu-stat.all { border-color: #ffe27a; background: linear-gradient(180deg, rgba(255,226,122,.5), rgba(240,138,18,.3)), rgba(8,16,34,.5); }
+.hu-stat.all em { color: #ffe27a; }
+.hu-gift { display: flex; align-items: center; gap: 12px; padding: clamp(6px, 1.5vh, 12px) 14px; border-radius: 16px; border: 3px solid #fff; background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 70%, #fff), color-mix(in srgb, var(--rc) 70%, #14233f)); box-shadow: 0 5px 0 rgba(5,10,24,.5), 0 0 24px var(--rc); }
+.hu-gift span { font-size: clamp(26px, 5.6vh, 42px); line-height: 1; }
+.hu-gift b { display: block; font-family: 'Lilita One', 'Fredoka', sans-serif; font-weight: 400; font-size: clamp(15px, 3vh, 21px); -webkit-text-stroke: 4px #14233f; paint-order: stroke fill; }
+.hu-gift small { display: block; margin-top: 2px; font-size: clamp(11px, 2.1vh, 14px); font-weight: 700; line-height: 1.2; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+.hu-hint { position: relative; z-index: 2; font-weight: 700; font-size: clamp(13px, 2.4vh, 17px); opacity: 0; }
+.hu.open .hu-hint { opacity: .9; transition: opacity .3s .9s; }
+.hu-flash { position: absolute; inset: 0; z-index: 9; background: #fff; opacity: 0; pointer-events: none; }
+.hu.open .hu-flash { animation: coFlash .55s ease-out; }
+@keyframes huShake { from { transform: translate(-3px, 2px) rotate(-2deg) scale(1.03); } to { transform: translate(3px, -2px) rotate(2deg) scale(1.07); } }
+@keyframes huTurn { from { transform: perspective(900px) rotateY(0) scale(1.05); } 55% { transform: perspective(900px) rotateY(540deg) scale(1.18); } to { transform: perspective(900px) rotateY(720deg); } }
+@keyframes huRow { from { transform: translateX(40px); opacity: 0; } }
+.still {
+  .hu-rays, .hu.charge .hu-card > .hc, .hu.open .hu-flash { animation: none; }
+  .hu.turn .hu-card > .hc { animation: huCalm .6s ease-out both; }
+}
+@keyframes huCalm { from { transform: perspective(900px) rotateY(-180deg); } }

@@ -1,0 +1,100 @@
+/* Hero card (heroCard.js). Sizes are in cqw, hundredths of the card's width, so it looks the same at
+   70 px in the grid and 300 px on the VS screen. --tx / --ty (-1..1): where the pointer is on it. */
+.hc { --tx: 0; --ty: 0; position: relative; container-type: inline-size; width: 100%; aspect-ratio: 100 / 128; color: #fff; user-select: none; text-align: center; line-height: 1; }
+.hc i, .hc b { font-style: normal; }
+.hc-in { position: absolute; inset: 0; transform: perspective(520px) rotateX(calc(var(--ty) * -13deg)) rotateY(calc(var(--tx) * 15deg)); transition: transform .35s ease-out; }
+.hc.tilt .hc-in { transition-duration: .07s; }
+/* The shadow slides away from the light */
+.hc-in::before { content: ''; position: absolute; inset: 3cqw 2cqw -4cqw; border-radius: 13cqw; background: rgba(4,9,22,.55); filter: blur(3cqw); transform: translate(calc(var(--tx) * -5cqw), calc(var(--ty) * -4cqw)); }
+
+.hc-scene { position: absolute; inset: 5cqw; border-radius: 8cqw; overflow: hidden; background: var(--scene) center / cover, var(--c); transition: filter .9s; }
+.hc-scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 46%, color-mix(in srgb, var(--rc) 30%, rgba(10,18,40,.95)) 84%); }
+.hc-light { position: absolute; left: 50%; top: 40%; width: 120cqw; height: 120cqw; margin: -60cqw; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255,255,255,.95), color-mix(in srgb, var(--rc) 45%, rgba(255,255,255,.5)) 34%, transparent 74%); opacity: .55; }
+:is(.hc.r-epic, .hc.r-legendary) .hc-light::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(rgba(255,255,255,.5) 0 8deg, transparent 8deg 22.5deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 20%, #000 34%, transparent 92%); mask: radial-gradient(closest-side, transparent 20%, #000 34%, transparent 92%); }
+
+.hc-frame { position: absolute; inset: 0; border: 20cqw solid transparent; border-image: var(--frame) 40 / 20cqw stretch; pointer-events: none; }
+.hc-floor { position: absolute; left: 20cqw; right: 20cqw; top: 75cqw; height: 11cqw; border-radius: 50%; background: radial-gradient(closest-side, rgba(4,9,22,.6), transparent); transform: translateX(calc(var(--tx) * -4cqw)); }
+/* The hero stands out of the frame and moves more than the card: depth */
+.hc .hc-hero { position: absolute; left: 5cqw; top: -6cqw; width: 90cqw; height: 90cqw; max-width: none; object-fit: contain; pointer-events: none; transform-origin: 50% 90%;
+  transform: translate(calc(var(--tx) * 4cqw), calc(var(--ty) * 3cqw)) scale(var(--pop, 1)); transition: transform .35s ease-out, filter .9s; filter: drop-shadow(0 2.5cqw 1.6cqw rgba(4,9,22,.5)); }
+.hc.tilt .hc-hero { --pop: 1.06; transition-duration: .12s, .9s; }
+
+.hc-glass { position: absolute; inset: 4cqw; border-radius: 9cqw; overflow: hidden; pointer-events: none; }
+.hc-shine { position: absolute; top: -20%; bottom: -20%; left: 0; width: 42%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); transform: translateX(-190%) skewX(-20deg); }
+.hc.tilt .hc-shine { animation: hcShine .9s ease-out; }
+.hc.r-legendary .hc-shine { animation: hcShine 5.5s calc(var(--i, 0) * .45s) ease-in-out infinite; }
+/* Hologram on legendary cards: its colors slide as the card leans */
+.hc.r-legendary .hc-glass::before { content: ''; position: absolute; inset: -30%; opacity: .16; mix-blend-mode: color-dodge; transition: opacity .3s;
+  background: repeating-linear-gradient(115deg, #ff3d7f 0 6cqw, #ffd23d 12cqw, #4dffb0 18cqw, #4db8ff 24cqw, #b45cff 30cqw, #ff3d7f 36cqw); transform: translate(calc(var(--tx) * 14%), calc(var(--ty) * 9%)); }
+:is(.hc.r-legendary.tilt, .sel > .hc.r-legendary, .hc.r-legendary.big) .hc-glass::before { opacity: .28; }
+.hc.tilt .hc-glass::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at calc(50% + var(--tx) * 50%) calc(50% + var(--ty) * 50%), rgba(255,255,255,.42), transparent 52%); }
+
+.hc .hc-name { position: absolute; left: 4cqw; right: 4cqw; top: 84cqw; padding: 2.4cqw 0; font-family: 'Lilita One', 'Fredoka', sans-serif; font-weight: 400; font-size: 15cqw; letter-spacing: .2cqw; white-space: nowrap;
+  -webkit-text-stroke: 3.4cqw #14233f; paint-order: stroke fill; }
+.hc .hc-name.long { font-size: 12cqw; top: 85.5cqw; }
+.hc-bar { position: absolute; left: 13cqw; right: 13cqw; top: 103cqw; height: 13cqw; box-sizing: border-box; border: 1.4cqw solid #fff; border-radius: 99px; overflow: hidden; background: rgba(6,12,26,.85); box-shadow: 0 0 0 1.3cqw #14233f; }
+.hc-bar i { display: block; height: 100%; background: linear-gradient(180deg, rgba(255,255,255,.55), transparent 48%), linear-gradient(90deg, #2bb3ff, #5ff0c0); }
+.hc.full .hc-bar i { background: linear-gradient(180deg, rgba(255,255,255,.6), transparent 48%), linear-gradient(90deg, #ffb21e, #ffe27a); }
+.hc-bar span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 9.6cqw; white-space: nowrap; -webkit-text-stroke: 2.2cqw #14233f; paint-order: stroke fill; }
+.hc-gem { position: absolute; left: 50%; bottom: -5cqw; width: 30cqw; height: 15cqw; margin-left: -15cqw; background: var(--gem) center / contain no-repeat; }
+.hc .hc-lv { position: absolute; isolation: isolate; left: -4cqw; top: -4cqw; width: 29cqw; height: 31cqw; display: flex; align-items: center; justify-content: center; font-family: 'Lilita One', 'Fredoka', sans-serif; font-weight: 400; font-size: 18cqw;
+  background: #14233f; clip-path: polygon(50% 0, 100% 22%, 100% 70%, 50% 100%, 0 70%, 0 22%); -webkit-text-stroke: 3.4cqw #14233f; paint-order: stroke fill; }
+.hc-lv::before { content: ''; position: absolute; z-index: -1; inset: 2cqw; clip-path: inherit; background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 35%, #fff), var(--rc) 45%, color-mix(in srgb, var(--rc) 55%, #14233f)); }
+.hc .hc-pw { position: absolute; right: 0; top: 2cqw; padding: 1.6cqw 3.4cqw 1.2cqw 2.6cqw; border-radius: 99px; background: #14233f; color: #ffe27a; font-family: 'Lilita One', 'Fredoka', sans-serif; font-weight: 400; font-size: 11cqw; box-shadow: inset 0 0 0 1cqw rgba(255,255,255,.28); }
+.hc-pw::before { content: ''; display: inline-block; width: 7cqw; height: 9cqw; margin-right: 1cqw; background: #ffd23d; vertical-align: -1cqw; clip-path: polygon(60% 0, 8% 58%, 44% 58%, 30% 100%, 92% 38%, 54% 38%, 80% 0); }
+
+/* Locked: only a dark shape; its color comes when it is unlocked */
+.hc.locked .hc-scene { filter: grayscale(.6) brightness(.68); }
+.hc.locked .hc-hero { filter: brightness(0) opacity(.85) drop-shadow(0 0 1.6cqw var(--rc)); }
+.hc.locked .hc-frame { filter: saturate(.55) brightness(.78); }
+.hc.locked .hc-glass::before, .hc.locked .hc-shine, .hc.locked .hc-bar { display: none; }
+.hc.locked .hc-lv { font-size: 12cqw; -webkit-text-stroke: 0; }
+.hc.locked .hc-lv::before { background: linear-gradient(180deg, #7b8aa3, #3b475e); }
+.hc.locked .hc-name { top: 94cqw; color: #cfd9e8; }
+
+/* Sparks round epic and legendary cards: only on the picked one and on big cards */
+:is(.sel > .hc, .hc.big):is(.r-epic, .r-legendary)::after { content: ''; position: absolute; inset: -9%; pointer-events: none; animation: hcSparks 2.2s linear infinite;
+  --s: radial-gradient(circle, #fff 0 22%, transparent 62%);
+  background: var(--s) 3% 22% / 7% 5.5% no-repeat, var(--s) 97% 38% / 6% 4.7% no-repeat, var(--s) 8% 78% / 5% 4% no-repeat, var(--s) 92% 84% / 7% 5.5% no-repeat, var(--s) 70% 1% / 5% 4% no-repeat; }
+@keyframes hcShine { 0% { transform: translateX(-190%) skewX(-20deg); } 45%, 100% { transform: translateX(330%) skewX(-20deg); } }
+@keyframes hcSparks { 0% { transform: translateY(5%); opacity: 0; } 30%, 60% { opacity: 1; } 100% { transform: translateY(-5%); opacity: 0; } }
+
+/* ---------- Grid of the pick screen ---------- */
+#menu .card.hcard { display: block; width: clamp(58px, min(8.9vw, 12vh), 108px); padding: 0; border: 0; border-radius: 12px; background: none; box-shadow: none; color: #fff; }
+#menu .two .card.hcard { width: clamp(50px, min(7.2vw, 11.8vh), 90px); }
+#menu .card.hcard .hc-hero { width: 90cqw; aspect-ratio: auto; filter: drop-shadow(0 2.5cqw 1.6cqw rgba(4,9,22,.5)); transform: translate(calc(var(--tx) * 4cqw), calc(var(--ty) * 3cqw)) scale(var(--pop, 1)); }
+#menu .card.hcard .hc.locked .hc-hero { filter: brightness(0) opacity(.85) drop-shadow(0 0 1.6cqw var(--rc)); }
+#menu .card.hcard span { max-width: none; overflow: visible; }
+#menu .card.hcard:hover { z-index: 3; transform: translateY(-3px) scale(1.07); box-shadow: none; }
+#menu .card.hcard.sel { z-index: 2; transform: translateY(-3px) scale(1.1); box-shadow: none; }
+#menu .card.hcard:active { transform: scale(.95); }
+#menu .card.hcard.sel::after { content: ''; position: absolute; inset: -5px; border-radius: 15px; border: 3px solid #fff3b0; box-shadow: 0 0 18px 4px #ffcc2e, inset 0 0 10px #ffcc2e; pointer-events: none; animation: hcRing 1.3s ease-in-out infinite alternate; }
+@keyframes hcRing { to { opacity: .5; } }
+#menu .card.hcard .up-dot { right: -5px; top: 23%; bottom: auto; width: 20px; height: 20px; }
+#menu .grid { gap: clamp(8px, 1.7vh, 14px) clamp(8px, .95vw, 13px); }
+
+#menu .pick-screen .coins { position: absolute; }
+
+/* ---------- The big live hero cards (pick screen): same frame and world ---------- */
+#menu .hero { --rc: #8fa3b8; border: 0; padding: 18px;
+  background: linear-gradient(180deg, transparent 34%, color-mix(in srgb, var(--rc) 34%, rgba(10,18,40,.94)) 64%), radial-gradient(60% 34% at 50% 30%, rgba(255,255,255,.7), transparent),
+    var(--scene) center top / 100% auto no-repeat, color-mix(in srgb, var(--rc) 30%, #0a1228);
+  box-shadow: 0 9px 0 -2px rgba(5,10,24,.6), 0 18px 34px rgba(0,0,0,.42); }
+#menu .hero::before { display: none; }
+.hc-rim { position: absolute; inset: 0; z-index: 1; border: 38px solid transparent; border-image: var(--frame) 40 / 38px stretch; pointer-events: none; }
+#menu .hero > :is(.h-left, .h-mid, .h-right) > * { z-index: 2; }
+#menu .hero .hero-mast { right: 15px; top: 15px; z-index: 3; }
+#menu .hero.active { box-shadow: 0 0 0 4px #ffcc2e, 0 0 30px #ffcc2e, 0 14px 30px rgba(0,0,0,.35); }
+#menu .stats { box-sizing: border-box; padding: 6px 9px; border-radius: 12px; background: rgba(6,12,28,.5); box-shadow: inset 0 0 0 2px rgba(255,255,255,.14); }
+
+@media (max-height: 500px) {
+  #menu .card.hcard { width: clamp(44px, min(7.4vw, 14.6vh), 74px); }
+  #menu .two .card.hcard { width: clamp(40px, min(6.2vw, 13.4vh), 64px); }
+  #menu .hero { padding: 12px; }
+  #menu .pick-screen .hero { padding: 8px 11px 9px; }
+  #menu .pick-screen .hero canvas { max-height: 14.5vh; }
+  #menu .card.hcard .up-dot { right: -3px; width: 15px; height: 15px; font-size: 8px; border-width: 1.5px; }
+  .hc-rim { border-width: 28px; border-image-width: 28px; }
+}

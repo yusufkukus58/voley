@@ -13,9 +13,6 @@ export const CONFIG = {
     netThickness: 0.16,
     depth: 5,           // visual only (Z extent of the court lines)
     sandTileSize: 10,   // meters covered by one repeat of the sand texture
-    // Score painted on the wooden sign: board center (x, y) and size as fractions
-    // of the sign model, dz = meters in front of it.
-    sign: { x: 0.5, y: 0.7, width: 0.62, height: 0.3, dz: 0.02 },
   },
 
   // GLB file names in public/models (without .glb).
@@ -40,7 +37,7 @@ export const CONFIG = {
     legendary: { name: 'LEGENDARY', color: '#fbbf24' },
   },
 
-  // Playable characters (20 total = 5×4 grid: 3 Common starters + 4 Rare + 7 Epic + 6 Legendary).
+  // Playable characters (24: 3 Common starters + 5 Rare + 9 Epic + 7 Legendary).
   // Every hero has its own unique signature Super Power!
   blobs: [
     // Common starters (unlocked from the start)
@@ -48,90 +45,88 @@ export const CONFIG = {
     { id: 'orange', model: 'player_orange', name: 'ORANGE', color: 0xf39a2b, title: 'SPEEDSTER', rarity: 'common', price: 0, stats: { speed: 5, jump: 2, power: 2 }, super: 'turbo' },
     { id: 'pink', model: 'player_pink', name: 'PINK', color: 0xf26fa8, title: 'HIGH FLYER', rarity: 'common', price: 0, stats: { speed: 2, jump: 5, power: 2 }, super: 'rocket' },
     // Rare
-    { id: 'panda', model: 'player_panda', name: 'PANDA', color: 0x4caf50, title: 'BAMBOO BOUNCE', rarity: 'rare', price: 260, stats: { speed: 3, jump: 4, power: 3 }, super: 'bambooBounce' },
-    { id: 'ninja', model: 'player_ninja', name: 'NINJA', color: 0x2f4374, title: 'SHADOW', rarity: 'rare', price: 280, stats: { speed: 5, jump: 3, power: 2 }, super: 'shadowDash' },
-    { id: 'robot', model: 'player_robot', name: 'CYBER', color: 0x29b6f6, title: 'ROBO SPIKER', rarity: 'rare', price: 280, stats: { speed: 3, jump: 3, power: 4 }, super: 'laserLock' },
-    { id: 'pirate', model: 'player_pirate', name: 'CAPTAIN', color: 0x26a69a, title: 'SEA ROGUE', rarity: 'rare', price: 280, stats: { speed: 4, jump: 3, power: 3 }, super: 'cannonCurve' },
+    { id: 'panda', model: 'player_panda', name: 'PANDA', color: 0x4caf50, title: 'BAMBOO BOUNCE', rarity: 'rare', price: 400, stats: { speed: 3, jump: 4, power: 3 }, super: 'bambooBounce' },
+    { id: 'ninja', model: 'player_ninja', name: 'NINJA', color: 0x2f4374, title: 'SHADOW', rarity: 'rare', price: 420, stats: { speed: 5, jump: 3, power: 2 }, super: 'shadowDash' },
+    { id: 'robot', model: 'player_robot', name: 'CYBER', color: 0x29b6f6, title: 'ROBO SPIKER', rarity: 'rare', price: 420, stats: { speed: 3, jump: 3, power: 4 }, super: 'laserLock' },
+    { id: 'pirate', model: 'player_pirate', name: 'CAPTAIN', color: 0x26a69a, title: 'SEA ROGUE', rarity: 'rare', price: 420, stats: { speed: 4, jump: 3, power: 3 }, super: 'cannonCurve' },
+    { id: 'fox', model: 'player_fox', name: 'FOXY', color: 0xf57c1f, title: 'SLY THIEF', rarity: 'rare', price: 450, stats: { speed: 5, jump: 3, power: 2 }, super: 'foxTheft' },
     // Epic
-    { id: 'shark', model: 'player_shark', name: 'SHARK', color: 0x0288d1, title: 'TIDAL CRUSHER', rarity: 'epic', price: 500, stats: { speed: 4, jump: 3, power: 4 }, super: 'tidalWave' },
-    { id: 'cowboy', model: 'player_cowboy', name: 'COWBOY', color: 0xc2783a, title: 'GOLDEN LASSO', rarity: 'epic', price: 520, stats: { speed: 4, jump: 4, power: 3 }, super: 'lassoPull' },
-    { id: 'yeti', model: 'player_yeti', name: 'YETI', color: 0x76c7f2, title: 'FROST GIANT', rarity: 'epic', price: 520, stats: { speed: 2, jump: 4, power: 5 }, super: 'freezeRay' },
-    { id: 'wizard', model: 'player_wizard', name: 'WIZARD', color: 0x7e57c2, title: 'ARCANE', rarity: 'epic', price: 520, stats: { speed: 3, jump: 5, power: 3 }, super: 'arcaneWarp' },
-    { id: 'astronaut', model: 'player_astronaut', name: 'ASTRO', color: 0x78909c, title: 'STAR LEAPER', rarity: 'epic', price: 520, stats: { speed: 3, jump: 5, power: 3 }, super: 'zeroG' },
-    { id: 'alien', model: 'player_alien', name: 'ALIEN', color: 0x84cc16, title: 'COSMIC BEAM', rarity: 'epic', price: 540, stats: { speed: 4, jump: 4, power: 3 }, super: 'ufoBeam' },
-    { id: 'phantom', model: 'player_phantom', name: 'PHANTOM', color: 0x38bdf8, title: 'GHOST BLOB', rarity: 'epic', price: 550, stats: { speed: 5, jump: 4, power: 2 }, super: 'ghostBall' },
+    { id: 'shark', model: 'player_shark', name: 'SHARK', color: 0x0288d1, title: 'TIDAL CRUSHER', rarity: 'epic', price: 1100, stats: { speed: 4, jump: 3, power: 4 }, super: 'tidalWave' },
+    { id: 'cowboy', model: 'player_cowboy', name: 'COWBOY', color: 0xc2783a, title: 'GOLDEN LASSO', rarity: 'epic', price: 1150, stats: { speed: 4, jump: 4, power: 3 }, super: 'lassoPull' },
+    { id: 'yeti', model: 'player_yeti', name: 'YETI', color: 0x76c7f2, title: 'FROST GIANT', rarity: 'epic', price: 1150, stats: { speed: 2, jump: 4, power: 5 }, super: 'freezeRay' },
+    { id: 'wizard', model: 'player_wizard', name: 'WIZARD', color: 0x7e57c2, title: 'ARCANE', rarity: 'epic', price: 1150, stats: { speed: 3, jump: 5, power: 3 }, super: 'arcaneWarp' },
+    { id: 'astronaut', model: 'player_astronaut', name: 'ASTRO', color: 0x78909c, title: 'STAR LEAPER', rarity: 'epic', price: 1150, stats: { speed: 3, jump: 5, power: 3 }, super: 'zeroG' },
+    { id: 'alien', model: 'player_alien', name: 'ALIEN', color: 0x84cc16, title: 'COSMIC BEAM', rarity: 'epic', price: 1200, stats: { speed: 4, jump: 4, power: 3 }, super: 'ufoBeam' },
+    { id: 'phantom', model: 'player_phantom', name: 'PHANTOM', color: 0x38bdf8, title: 'GHOST BLOB', rarity: 'epic', price: 1200, stats: { speed: 5, jump: 4, power: 2 }, super: 'ghostBall' },
+    { id: 'bee', model: 'player_bee', name: 'BUZZY', color: 0xffb300, title: 'HONEY WINGS', rarity: 'epic', price: 1250, stats: { speed: 5, jump: 4, power: 2 }, super: 'honeyTrap' },
+    { id: 'penguin', model: 'player_penguin', name: 'PENGU', color: 0x2f9fd8, title: 'ICE SLIDER', rarity: 'epic', price: 1250, stats: { speed: 4, jump: 3, power: 4 }, super: 'iceSlide' },
     // Legendary
-    { id: 'dragon', model: 'player_dragon', name: 'DRAGON', color: 0xef5350, title: 'INFERNO', rarity: 'legendary', price: 850, stats: { speed: 4, jump: 3, power: 5 }, super: 'meteor' },
-    { id: 'king', model: 'player_king', name: 'KING', color: 0xf9a825, title: 'ROYALTY', rarity: 'legendary', price: 850, stats: { speed: 4, jump: 4, power: 4 }, super: 'royalShield' },
-    { id: 'knight', model: 'player_knight', name: 'KNIGHT', color: 0x90a4ae, title: 'PALADIN', rarity: 'legendary', price: 850, stats: { speed: 3, jump: 4, power: 5 }, super: 'ironWall' },
-    { id: 'samurai', model: 'player_samurai', name: 'SAMURAI', color: 0xd32f2f, title: 'BLADE MASTER', rarity: 'legendary', price: 880, stats: { speed: 5, jump: 3, power: 4 }, super: 'lightningCut' },
-    { id: 'dino', model: 'player_dino', name: 'DINO', color: 0x22c55e, title: 'REX STOMP', rarity: 'legendary', price: 880, stats: { speed: 3, jump: 4, power: 5 }, super: 'quakeRoar' },
-    { id: 'zeus', model: 'player_zeus', name: 'ZEUS', color: 0x0ea5e9, title: 'THUNDER GOD', rarity: 'legendary', price: 920, stats: { speed: 4, jump: 4, power: 5 }, super: 'thunderStrike' },
+    { id: 'dragon', model: 'player_dragon', name: 'DRAGON', color: 0xef5350, title: 'INFERNO', rarity: 'legendary', price: 2200, stats: { speed: 4, jump: 3, power: 5 }, super: 'meteor' },
+    { id: 'king', model: 'player_king', name: 'KING', color: 0xf9a825, title: 'ROYALTY', rarity: 'legendary', price: 2200, stats: { speed: 4, jump: 4, power: 4 }, super: 'royalShield' },
+    { id: 'knight', model: 'player_knight', name: 'KNIGHT', color: 0x90a4ae, title: 'PALADIN', rarity: 'legendary', price: 2200, stats: { speed: 3, jump: 4, power: 5 }, super: 'ironWall' },
+    { id: 'samurai', model: 'player_samurai', name: 'SAMURAI', color: 0xd32f2f, title: 'BLADE MASTER', rarity: 'legendary', price: 2300, stats: { speed: 5, jump: 3, power: 4 }, super: 'lightningCut' },
+    { id: 'dino', model: 'player_dino', name: 'DINO', color: 0x22c55e, title: 'REX STOMP', rarity: 'legendary', price: 2300, stats: { speed: 3, jump: 4, power: 5 }, super: 'quakeRoar' },
+    { id: 'zeus', model: 'player_zeus', name: 'ZEUS', color: 0x0ea5e9, title: 'THUNDER GOD', rarity: 'legendary', price: 2500, stats: { speed: 4, jump: 4, power: 5 }, super: 'thunderStrike' },
+    { id: 'cupcake', model: 'player_cupcake', name: 'CAKE KING', color: 0xff5f97, title: 'SWEET TYRANT', rarity: 'legendary', price: 2500, stats: { speed: 3, jump: 5, power: 5 }, super: 'creamBomb' },
   ],
   // Each stat point above/below 3 changes move speed / jump speed / smash speed by this much.
   statStep: { speed: 0.05, jump: 0.05, power: 0.06 },
 
-  // Arenas: 3 classic beach times + 3 themed worlds (with Stadium Coin Multipliers!).
+  // Arenas: 3 classic beach times + 5 themed worlds (with Stadium Coin Multipliers!).
+  // ARENA ROAD: each one opens at `trophies`; the first time it opens it pays `gift` (Trophy Road panel).
   arenas: [
-    { id: 'day', name: 'BEACH', theme: 'beach', coinMul: 1.0, texture: 'textures/bg_day.jpg', sky: 0x8fd3ff, sand: 0xffffff,
+    { id: 'day', trophies: 0, name: 'BEACH', theme: 'beach', coinMul: 1.0, texture: 'textures/bg_day.jpg', sky: 0x8fd3ff, sand: 0xffffff,
       hemi: [0xffffff, 0xd8b97a, 1.3], sun: [0xfff4e0, 2.4, -6, 14, 10], env: 0.5 },
-    { id: 'sunset', name: 'SUNSET', theme: 'beach', coinMul: 1.1, texture: 'textures/bg_sunset.jpg', sky: 0xf2a77e, sand: 0xffd3b8,
+    { id: 'sunset', trophies: 40, gift: { coins: 150 }, name: 'SUNSET', theme: 'beach', coinMul: 1.1, texture: 'textures/bg_sunset.jpg', sky: 0xf2a77e, sand: 0xffd3b8,
       hemi: [0xffd0b0, 0xa8735a, 1.1], sun: [0xff9a55, 2.6, -9, 6, 9], env: 0.4 },
-    { id: 'night', name: 'NIGHT', theme: 'beach', coinMul: 1.2, texture: 'textures/bg_night.jpg', sky: 0x233a6b, sand: 0xb4aed2,
+    { id: 'night', trophies: 120, gift: { chest: 'bronze', coins: 100 }, name: 'NIGHT', theme: 'beach', coinMul: 1.2, texture: 'textures/bg_night.jpg', sky: 0x233a6b, sand: 0xb4aed2,
       hemi: [0xa9bcff, 0x6a5a48, 1.05], sun: [0xd6e2ff, 1.9, 5, 14, 8], env: 0.35 },
-    { id: 'ice', name: 'GLACIER', theme: 'ice', coinMul: 1.3, texture: 'textures/bg_ice.jpg', horizonV: 0.86, sky: 0x7dd3fc, sand: 0xe6f4ff,
+    { id: 'ice', trophies: 250, gift: { chest: 'gold' }, name: 'GLACIER', theme: 'ice', coinMul: 1.3, texture: 'textures/bg_ice.jpg', horizonV: 0.86, sky: 0x7dd3fc, sand: 0xe6f4ff,
       hemi: [0xe0f7ff, 0x9ec5e8, 1.4], sun: [0xf0f9ff, 2.3, -5, 15, 10], env: 0.65 },
-    { id: 'volcano', name: 'VOLCANO', theme: 'volcano', coinMul: 1.5, texture: 'textures/bg_volcano.jpg', horizonV: 0.95, sky: 0xd96b38, sand: 0x70514a,
+    { id: 'volcano', trophies: 450, gift: { chest: 'gold', coins: 250 }, name: 'VOLCANO', theme: 'volcano', coinMul: 1.5, texture: 'textures/bg_volcano.jpg', horizonV: 0.95, sky: 0xd96b38, sand: 0x70514a,
       hemi: [0xffb07c, 0x45221c, 1.2], sun: [0xff8c42, 2.5, 7, 11, 9], env: 0.45 },
-    { id: 'neon', name: 'NEON', theme: 'neon', coinMul: 1.7, texture: 'textures/bg_neon.jpg', horizonV: 0.95, sky: 0x161238, sand: 0x28325c,
+    { id: 'neon', trophies: 750, gift: { chest: 'mega' }, name: 'NEON', theme: 'neon', coinMul: 1.7, texture: 'textures/bg_neon.jpg', horizonV: 0.95, sky: 0x161238, sand: 0x28325c,
       hemi: [0x88ccff, 0x221644, 1.15], sun: [0xd4e8ff, 1.9, 0, 16, 10], env: 0.6 },
-    { id: 'space', name: 'SPACE', theme: 'space', coinMul: 1.8, gravMul: 0.84, texture: 'textures/bg_space.jpg', horizonV: 0.88, sky: 0x0b102c, sand: 0x8e9bb8,
+    { id: 'space', trophies: 1150, gift: { chest: 'mega', coins: 500 }, name: 'SPACE', theme: 'space', coinMul: 1.8, gravMul: 0.84, texture: 'textures/bg_space.jpg', horizonV: 0.88, sky: 0x0b102c, sand: 0x8e9bb8,
       hemi: [0xbcd4ff, 0x362859, 1.3], sun: [0xdbeafe, 2.2, -6, 15, 10], env: 0.65 },
-    { id: 'dojo', name: 'DOJO', theme: 'dojo', coinMul: 1.9, texture: 'textures/bg_dojo.jpg', horizonV: 0.90, sky: 0xf9b4c4, sand: 0xd9c2a3,
+    { id: 'dojo', trophies: 1700, gift: { chest: 'mega', count: 2, coins: 800 }, name: 'DOJO', theme: 'dojo', coinMul: 1.9, texture: 'textures/bg_dojo.jpg', horizonV: 0.90, sky: 0xf9b4c4, sand: 0xd9c2a3,
       hemi: [0xffe4ec, 0x7c5a46, 1.35], sun: [0xfff0db, 2.35, -7, 13, 10], env: 0.55 },
+    { id: 'candy', trophies: 2400, gift: { chest: 'mega', count: 2, coins: 1200 }, name: 'CANDY LAND', theme: 'candy', coinMul: 2.0, texture: 'textures/bg_candy.jpg', horizonV: 0.80, sky: 0xffc1de, sand: 0xffc6ea,
+      hemi: [0xfff0fa, 0xe8a0c0, 1.35], sun: [0xfff3e0, 2.3, -6, 14, 10], env: 0.6 },
   ],
 
   // Background scenery by arena theme: model, position (x, z), height, yaw. Visual only.
   props: [
-    { theme: 'beach', model: 'palm_tree', x: -11, z: -7, h: 6.5, yaw: 0.4 },
-    { theme: 'beach', model: 'palm_tree', x: 12.5, z: -9, h: 7, yaw: 2.2 },
+    { theme: 'beach', model: 'palm_tree', x: -11.6, z: -6, h: 6.5, yaw: 0.4 },
+    { theme: 'beach', model: 'palm_tree', x: 12, z: -6, h: 7, yaw: 2.2 },
     { theme: 'beach', model: 'beach_umbrella', x: -7.5, z: -6.5, h: 2.8, yaw: 0 },
     { theme: 'beach', model: 'beach_chair', x: -6, z: -6, h: 1.1, yaw: 0.5 },
     { theme: 'beach', model: 'cooler_box', x: 6.2, z: -5.5, h: 0.7, yaw: -0.4 },
     { theme: 'beach', model: 'surfboard', x: 8.6, z: -6.5, h: 2.3, yaw: 0.3 },
     { theme: 'beach', model: 'sand_castle', x: 3.2, z: -7, h: 1, yaw: 0.2 },
-    { theme: 'beach', model: 'scoreboard', x: -2.8, z: -10, h: 2.6, yaw: Math.PI / 2 },
 
-    { theme: 'ice', model: 'ice_pine', x: -11.2, z: -7.2, h: 6.2, yaw: 0.3 },
-    { theme: 'ice', model: 'ice_pine', x: -7.8, z: -9.5, h: 4.8, yaw: 1.6 },
-    { theme: 'ice', model: 'ice_pine', x: 11.4, z: -7.8, h: 6.6, yaw: 2.1 },
-    { theme: 'ice', model: 'ice_pine', x: 7.9, z: -9.8, h: 4.6, yaw: 0.8 },
+    { theme: 'ice', model: 'ice_pine', x: -11.6, z: -6.2, h: 6.2, yaw: 0.3 },
+    { theme: 'ice', model: 'ice_pine', x: 11.8, z: -6.2, h: 6.6, yaw: 2.1 },
     { theme: 'ice', model: 'ice_snowman', x: -6.4, z: -5.6, h: 2.1, yaw: 0.35 },
     { theme: 'ice', model: 'ice_snowman', x: 6.6, z: -5.9, h: 1.75, yaw: -0.45 },
-    { theme: 'ice', model: 'scoreboard', x: -2.8, z: -10, h: 2.6, yaw: Math.PI / 2 },
 
-    { theme: 'volcano', model: 'volcano_pillar', x: -11.4, z: -7.5, h: 5.4, yaw: 0.4 },
-    { theme: 'volcano', model: 'volcano_pillar', x: 11.6, z: -7.8, h: 5.8, yaw: 2.0 },
-    { theme: 'volcano', model: 'volcano_pillar', x: 6.8, z: -10.5, h: 3.8, yaw: 1.1 },
+    { theme: 'volcano', model: 'volcano_pillar', x: -11.8, z: -6.2, h: 5.4, yaw: 0.4 },
+    { theme: 'volcano', model: 'volcano_pillar', x: 12, z: -6.2, h: 5.8, yaw: 2.0 },
     { theme: 'volcano', model: 'volcano_totem', x: -7.4, z: -5.8, h: 3.3, yaw: 0.28 },
     { theme: 'volcano', model: 'volcano_totem', x: 7.4, z: -5.8, h: 3.3, yaw: -0.28 },
-    { theme: 'volcano', model: 'scoreboard', x: -2.8, z: -10, h: 2.6, yaw: Math.PI / 2 },
 
     { theme: 'neon', model: 'neon_floodlight', x: -10.6, z: -6.4, h: 6.8, yaw: 0.45 },
     { theme: 'neon', model: 'neon_floodlight', x: 10.6, z: -6.4, h: 6.8, yaw: -0.45 },
-    { theme: 'neon', model: 'neon_scoreboard', x: -3.6, z: -9.4, h: 3.1, yaw: 0.08 },
 
-    { theme: 'space', model: 'space_rocket', x: -10.6, z: -7.2, h: 6.4, yaw: 0.35 },
-    { theme: 'space', model: 'space_crystal', x: 10.4, z: -6.2, h: 4.1, yaw: -0.4 },
-    { theme: 'space', model: 'space_crystal', x: -6.4, z: -8.6, h: 3.0, yaw: 0.9 },
-    { theme: 'space', model: 'neon_scoreboard', x: -3.2, z: -9.8, h: 2.9, yaw: 0.06 },
+    { theme: 'space', model: 'space_rocket', x: -11.4, z: -5.8, h: 5.6, yaw: 0.35 },
+    { theme: 'space', model: 'space_crystal', x: 11, z: -6, h: 3.8, yaw: -0.4 },
+    { theme: 'space', model: 'space_crystal', x: -6.6, z: -7.2, h: 2.2, yaw: 0.9 },
 
-    { theme: 'dojo', model: 'dojo_torii', x: 0, z: -10.0, h: 5.5, yaw: 0 },
-    { theme: 'dojo', model: 'dojo_sakura', x: -10.8, z: -6.8, h: 6.5, yaw: 0.3 },
-    { theme: 'dojo', model: 'dojo_sakura', x: 10.8, z: -7.2, h: 6.7, yaw: 2.1 },
+    { theme: 'dojo', model: 'dojo_torii', x: 0, z: -9.6, h: 4.2, yaw: 0 },
+    { theme: 'dojo', model: 'dojo_sakura', x: -12, z: -6, h: 6.5, yaw: 0.3 },
+    { theme: 'dojo', model: 'dojo_sakura', x: 12, z: -6, h: 6.7, yaw: 2.1 },
     { theme: 'dojo', model: 'dojo_lantern', x: -6.8, z: -5.6, h: 2.45, yaw: 0.2 },
     { theme: 'dojo', model: 'dojo_lantern', x: 6.8, z: -5.6, h: 2.45, yaw: -0.2 },
-    { theme: 'dojo', model: 'scoreboard', x: -4.4, z: -9.4, h: 2.4, yaw: Math.PI / 2 },
   ],
 
   // Painted sky/sea picture behind the beach.
@@ -214,6 +209,7 @@ export const CONFIG = {
   player: {
     radius: 0.8,        // collision capsule; matches the round blob models
     height: 1.75,       // models are scaled to this height
+    drawScale: 1.14,    // heroes are drawn this much bigger than their collision shape
     modelYaw: 0.95,     // radians turned from camera toward the net (3/4 view)
     lookAtBall: 0.08,   // extra yaw per meter the ball is away (max 0.4)
     startX: 3.7,        // distance from the net at spawn
@@ -225,10 +221,24 @@ export const CONFIG = {
 
   // Procedural animation of the (unrigged) player models.
   anim: {
-    jumpStretch: [0.8, 1.25], // [scaleX, scaleY]
-    landSquash: [1.3, 0.7],
-    bonkSquash: [1.15, 0.85], // ball bounced off the head
-    squashRecover: 10,        // higher = snaps back faster
+    // The body is a jelly spring: events push it, it wobbles back (heights, 1 = normal).
+    springK: 430,             // stiffness
+    springC: 20,              // damping
+    jumpCrouch: -0.2,         // a jump starts this squashed...
+    jumpPush: 11,             // ...and shoots up this fast
+    landPush: 0.75,           // squash speed per m/s of landing speed
+    bonkPush: -4,             // ball bounced off the head
+    airStretch: 0.012,        // taller per m/s of vertical speed
+    readyCrouch: 0.1,         // knees bend while the ball drops toward you
+    accelLean: 0.0032,        // lean into speeding up, lean back while braking
+    waddle: 0.07,             // side-to-side rock while running
+    skidSpeed: 3.2,           // braking from faster than this kicks up sand
+    lookShift: 0.34,          // pupils move at most this far (share of the eye)
+    headYaw: 0.5,             // upper body turns at most this much toward the ball...
+    maxYaw: 0.92,             // ...but the face never turns further from the camera than this
+    headNod: 0.34,            // ...and looks up / down at most this much
+    digLunge: 0.3,            // meters the body reaches forward on a bump
+    pirouette: 0.5,           // seconds of the full spin after a perfect smash
     moveLean: 0.15,           // radians of lean at full speed
     breathe: 0.03,            // idle scale wobble
     breatheSpeed: 3.5,
@@ -239,6 +249,7 @@ export const CONFIG = {
     flipTime: 0.4,            // unused legacy constant kept for config stability
     smashWindup: 0.42,        // lean back (radians)
     smashStrike: 0.68,        // lean into the hit (radians)
+    smashTwist: [-0.8, 0.6],  // body turned away while coiling, through the ball on contact
   },
 
   ball: {
@@ -276,29 +287,37 @@ export const CONFIG = {
   //   thaw: seconds of ice it breaks per second while frozen (you mash keys instead)
   bot: {
     easy: { time: 0.1, reaction: 0.32, error: 0.9, pace: 0.72, jump: 0.38, smash: 0.42, dig: 0.15, blunder: 0.24, offset: 0.35, smashMul: 0.84, read: 0, tip: 0.05, block: 0.08, thaw: 0.2 },
-    medium: { time: 0.35, reaction: 0.2, error: 0.5, pace: 0.88, jump: 0.65, smash: 0.72, dig: 0.4, blunder: 0.12, offset: 0.45, smashMul: 0.94, read: 0.4, tip: 0.14, block: 0.25, thaw: 0.5 },
-    hard: { time: 0.65, reaction: 0.11, error: 0.22, pace: 1, jump: 0.92, smash: 0.95, dig: 0.75, blunder: 0.04, offset: 0.5, smashMul: 1, read: 0.8, tip: 0.2, block: 0.5, thaw: 0.8 },
+    medium: { time: 0.42, reaction: 0.18, error: 0.43, pace: 0.9, jump: 0.7, smash: 0.76, dig: 0.48, blunder: 0.10, offset: 0.23, smashMul: 0.94, read: 0.5, tip: 0.14, block: 0.3, thaw: 0.5 },
+    hard: { time: 0.65, reaction: 0.11, error: 0.22, pace: 1, jump: 0.92, smash: 0.95, dig: 0.75, blunder: 0.04, offset: 0.1, smashMul: 1, read: 0.8, tip: 0.2, block: 0.5, thaw: 0.8 },
     blunderError: 1.8,  // meters a blunder misses by
+    // Smart difficulty: a bot that falls behind sharpens up, one that leads makes more mistakes,
+    // so matches stay close. Levels on one scale: easy 0, medium 1, hard 2.
+    //   slack: points of difference that change nothing   step: levels per point beyond that
+    //   up / down: at most this many levels away from the chosen one
+    //   form*: what past matches add for rivals (profile.form): winning by more than formGoal raises it
+    smart: { slack: 1, step: 0.5, up: 2, down: 1.3, formGoal: 2, formStep: 0.1, formJump: 0.35, formMin: -0.6, formMax: 1 },
     spikeZone: 4.5,     // bots spike from mid-court to the net
     predictTime: 3,     // seconds of ball flight it simulates ahead
   },
 
   camera: {
     fov: 38,
-    viewTop: 8.2,       // world heights kept on screen
+    viewTop: 7.4,       // world heights kept on screen
     viewBottom: -0.5,
     tilt: 0.8,          // camera sits this much above its look-at point
-    sideMargin: 0.4,    // extra width kept visible beyond the walls
+    sideMargin: 0,    // extra width kept visible beyond the walls
     fogStart: 25,       // fog begins this far past the court center
     fogEnd: 80,
   },
 
-  // Automatic quality drop on slow devices (see view.js).
+  // Automatic quality drop on slow devices (see core/quality.js).
   quality: {
     minFps: 45,         // below this (averaged) quality steps down
     checkEvery: 2,      // seconds per measurement
     warmupChecks: 1,    // measurements ignored right after loading
-    lowPixelRatio: 0.75, // render resolution at the lowest step
+    midPixelRatio: 1.25, // most pixels per CSS pixel at step 2
+    lowPixelRatio: 0.8,  // ... at the lowest step
+    remember: 14,        // days a measured step is kept
   },
 
   // Coins earned after each match: (played + perPoint × your points + win bonus) × level.
@@ -306,7 +325,7 @@ export const CONFIG = {
     played: 15,
     perPoint: 2,
     win: 35,
-    levelMult: { easy: 1, medium: 1.5, hard: 2.2, '2p': 0.5 },
+    levelMult: { easy: 1, medium: 1.5, hard: 2.2, '2p': 0.5, online: 0.5 },
     tournament: 300,  // extra for winning the whole tournament
   },
 
@@ -316,7 +335,7 @@ export const CONFIG = {
   // Character upgrades: pay with coins; hero cards from chests make it cheaper.
   // Each level adds stats and opens a new piece of the hero's kit (config/powers.js).
   upgrades: {
-    cost: [120, 280, 550, 950],
+    cost: [120, 320, 750, 1500],
     cards: [2, 4, 8, 12],   // cards that give the full discount; never required
     cardDiscount: 0.5,
     statBonus: 0.5,
@@ -324,17 +343,33 @@ export const CONFIG = {
 
   // Reward chests earned from matches / tournaments or bought with coins.
   chests: {
-    bronze: { id: 'bronze', name: 'BRONZE CHEST', icon: '📦', price: 150, color: '#d97706', coins: [45, 90], cardStacks: 2, cardsEach: [1, 3], unlockChance: 0.28, ballChance: 0.14 },
-    gold: { id: 'gold', name: 'GOLD CHEST', icon: '🧰', price: 350, color: '#f59e0b', coins: [110, 190], cardStacks: 3, cardsEach: [2, 4], unlockChance: 0.55, ballChance: 0.25 },
-    mega: { id: 'mega', name: 'LEGEND CHEST', icon: '👑', price: 650, color: '#a855f7', coins: [220, 360], cardStacks: 4, cardsEach: [3, 6], unlockChance: 0.9, ballChance: 0.4 },
+    bronze: { id: 'bronze', name: 'BRONZE CHEST', icon: '📦', price: 150, color: '#d97706', coins: [45, 90], cardStacks: 2, cardsEach: [1, 3], unlockChance: 0.07, ballChance: 0.14 },
+    gold: { id: 'gold', name: 'GOLD CHEST', icon: '🧰', price: 350, color: '#f59e0b', coins: [110, 190], cardStacks: 3, cardsEach: [2, 4], unlockChance: 0.18, ballChance: 0.25 },
+    mega: { id: 'mega', name: 'LEGEND CHEST', icon: '👑', price: 650, color: '#a855f7', coins: [220, 360], cardStacks: 4, cardsEach: [3, 6], unlockChance: 0.5, ballChance: 0.4 },
+    // Card packs (packShow.js): no coins, more cards. like: which chest's heroes they bring.
+    pack_sand: { id: 'pack_sand', pack: true, like: 'bronze', name: 'BEACH PACK', icon: '🃏', price: 200, color: '#1b86ff', light: '#8fe4ff', cardStacks: 3, cardsEach: [2, 4], unlockChance: 0.07, ballChance: 0 },
+    pack_star: { id: 'pack_star', pack: true, like: 'gold', name: 'STAR PACK', icon: '🃏', price: 450, color: '#8b3dff', light: '#e6b0ff', cardStacks: 4, cardsEach: [3, 5], unlockChance: 0.18, ballChance: 0.1 },
+    pack_legend: { id: 'pack_legend', pack: true, like: 'mega', name: 'LEGEND PACK', icon: '🃏', price: 900, color: '#e02a3c', light: '#ffd480', cardStacks: 5, cardsEach: [4, 8], unlockChance: 0.5, ballChance: 0.2 },
   },
+
+  // Scratch cards (core/market.js): one free a day, then for coins. Every card wins; weight: how often.
+  scratch: {
+    price: 150,
+    perDay: 5, // cards that can be bought in a day
+    prizes: [
+      { coins: 60, weight: 26 }, { cards: 4, weight: 24 }, { coins: 150, weight: 20 }, { cards: 12, weight: 9 },
+      { chest: 'pack_sand', weight: 9 }, { coins: 400, weight: 6 }, { chest: 'gold', weight: 5, great: true }, { coins: 1500, weight: 1, great: true },
+    ],
+  },
+  // Three offers of the day in the market: cards of two heroes and a ball or an aura. off: part of the price taken off.
+  deals: { off: 0.4, cards: [6, 14], cardPrice: 22 },
 
   // Trophy Road milestones (earn trophies from winning bot/2v2/tournament matches).
   trophies: {
-    win: { easy: 25, medium: 35, hard: 50, '2v2': 35 },
-    lose: { easy: 0, medium: 5, hard: 10, '2v2': 5 },
+    win: { easy: 25, medium: 35, hard: 50, '2v2': 35, series: 10, online: 0 },
+    lose: { easy: 0, medium: 0, hard: 0, '2v2': 0 },
     road: [
-      { id: 'tr1', goal: 30, label: '120 COINS', icon: '🪙', reward: { coins: 120 } },
+      { id: 'tr1', goal: 25, label: '120 COINS', icon: '🪙', reward: { coins: 120 } },
       { id: 'tr2', goal: 60, label: 'BRONZE CHEST', icon: 'bronze', reward: { chest: 'bronze' } },
       { id: 'tr3', goal: 120, label: 'FLAME RING AURA', icon: '🔥', reward: { item: 'aura_fire' } },
       { id: 'tr4', goal: 200, label: 'GOLD CHEST', icon: 'gold', reward: { chest: 'gold' } },
@@ -353,8 +388,12 @@ export const CONFIG = {
     ],
   },
 
-  // Daily gift by day of the streak (missing a day starts over).
-  daily: [50, 75, 100, 150, 200, 250, 400],
+  // Daily gift calendar: 21 days by day of the streak (missing a day starts over, after day 21 too).
+  daily: [
+    { coins: 50 }, { coins: 75 }, { coins: 100 }, { chest: 'pack_sand' }, { coins: 150 }, { coins: 200 }, { chest: 'gold', coins: 100 },
+    { coins: 125 }, { coins: 150 }, { chest: 'pack_sand', coins: 50 }, { coins: 200 }, { coins: 250 }, { coins: 300 }, { chest: 'pack_legend' },
+    { coins: 200 }, { chest: 'pack_star' }, { coins: 300 }, { coins: 350 }, { chest: 'gold', coins: 150 }, { coins: 450 }, { chest: 'mega', count: 2, coins: 1000 },
+  ],
 
   // Achievements: count reaches each tier -> coins. Counted only in matches vs bots.
   achievements: [
@@ -369,6 +408,15 @@ export const CONFIG = {
     { id: 'aces', icon: '🎯', name: 'ACE', desc: 'Score aces', tiers: [5, 40, 150], coins: [75, 200, 500] },
     { id: 'floors', icon: '🗼', name: 'CLIMBER', desc: 'Clear Tower floors', tiers: [5, 30, 120], coins: [100, 300, 800] },
     { id: 'champion', icon: '👑', name: 'CHAMPION', desc: 'Win a tournament', tiers: [1, 3, 10], coins: [150, 400, 1000] },
+    { id: 'digs', icon: '🤲', name: 'DIG MASTER', desc: 'Save the ball with a dig', tiers: [10, 80, 300], coins: [50, 150, 400] },
+    { id: 'perfect', icon: '⚡', name: 'PERFECT TIMING', desc: 'Land perfect smashes', tiers: [5, 40, 150], coins: [75, 200, 500] },
+    { id: 'rally', icon: '🔥', name: 'ON FIRE', desc: 'Reach Rally x5 fever', tiers: [1, 10, 40], coins: [75, 200, 500] },
+    { id: 'stars', icon: '🌟', name: 'STORYTELLER', desc: 'Earn story stars', tiers: [10, 50, 120], coins: [100, 300, 1000] },
+    { id: 'arenas', icon: '🏟️', name: 'GLOBETROTTER', desc: 'Open new arenas', tiers: [2, 4, 7], coins: [100, 300, 800] },
+    { id: 'heroes', icon: '🧸', name: 'COLLECTOR', desc: 'Unlock new heroes', tiers: [3, 8, 17], coins: [100, 300, 1000] },
+    { id: 'upgrades', icon: '⬆️', name: 'COACH', desc: 'Upgrade heroes', tiers: [3, 15, 40], coins: [75, 250, 600] },
+    { id: 'chestsOpened', icon: '🧰', name: 'TREASURE HUNTER', desc: 'Open chests', tiers: [5, 30, 100], coins: [50, 200, 500] },
+    { id: 'dailyDays', icon: '📅', name: 'LOYAL FAN', desc: 'Take daily gifts', tiers: [7, 21, 60], coins: [100, 300, 800] },
   ],
 
   // Tournament: three bots in a row, shorter timed rounds.
@@ -410,6 +458,10 @@ export const CONFIG = {
     ghostBall: { name: 'PHANTOM BALL', icon: '👻', desc: 'Turns the ball ghostly on rival side!', effects: [['fast', 'self', 1.35, 5.5]] },
     quakeRoar: { name: 'REX QUAKE', icon: '🦖', desc: 'Stomp shockwave launches rivals sky-high!', effects: [['big', 'self', 1.15, 5]] },
     thunderStrike: { name: 'ZEUS THUNDER', icon: '⚡', desc: 'Lightning slams the ball into the open corner!', effects: [['fast', 'self', 1.3, 5], ['laser', 'self', 1.15, 5]] },
+    honeyTrap: { name: 'HONEY TRAP', icon: '🍯', desc: 'Sticky honey glues the rival, you zip around', effects: [['slow', 'rival', 0.42, 3.4], ['fast', 'self', 1.25, 5]] },
+    iceSlide: { name: 'ICE SLIDE', icon: '🐧', desc: 'Ices the rival side and slides the ball over', effects: [['slip', 'rival', 1, 4.5], ['fast', 'self', 1.3, 4.5]] },
+    foxTheft: { name: 'SLY THEFT', icon: '🦊', desc: 'Steals half of the rival\'s energy and tricks the ball over', effects: [['fast', 'self', 1.3, 5], ['slow', 'rival', 0.7, 1.6]] },
+    creamBomb: { name: 'CREAM BOMB', icon: '🧁', desc: 'Shrinks the rival and slams the ball over', effects: [['tiny', 'rival', 0.72, 4.5], ['big', 'self', 1.15, 4.5]] },
   },
 
   // Power-ups (classic Kafa Topu / Sports Heads style): bubbles float over the court.
@@ -437,25 +489,32 @@ export const CONFIG = {
 
   // End-of-match trophy ceremony (see ceremony.js).
   ceremony: {
-    trophyHeight: 1.5,
-    riseTime: 0.7,      // trophy grows out of the sand this long
+    x: 4.1,             // the podium stands this far from the net
+    steps: [1.25, 0.75, 0.5], // heights of first place, second place, trophy
+    jumpTime: 0.55,     // seconds of the hop onto a step
+    trophyHeight: 1.3,
+    riseTime: 0.6,      // trophy grows this long
     spinSpeed: 1.6,     // trophy turns (radians/s)
-    juggleHeight: 1.4,  // gold ball bounce height above the winner's head
-    juggleTime: 0.7,    // seconds per bounce
-    confettiEvery: 0.6,
+    confettiEvery: 1.5,
   },
 
   fx: {
     shakeDecay: 7,      // screen shake fades at this rate
     smashShake: 0.18,   // meters of camera jitter
     pointShake: 0.12,
-    maxParticles: 300,
+    maxParticles: 460,
+    slowMo: 0.28,       // speed of time in slow motion
+    perfectSlow: 0.5,   // seconds of slow motion after a perfect smash...
+    perfectSlowCd: 7,   // ...but not more often than this; in between only a blink of it
+    focusZoom: 2.3,     // meters the camera moves in on a perfect smash
+    focusPull: 0.12,    // share of the way it turns toward the hit
   },
 
   colors: {
     sky: 0x8fd3ff,
     sand: 0xf2d49b,
     dust: 0xe8cf9a,
+    wetDust: 0xb98d52,
     line: 0xffffff,
     net: 0xffffff,
     post: 0x6b4a2b,

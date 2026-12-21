@@ -167,6 +167,34 @@ export const KITS = {
     b: { icon: '🌩️', name: ['ÇARPILMA', 'SHOCK'], desc: ['Smacına dokunan rakip yavaşlar', 'Rivals who touch your smash slow down'], mods: { slowHit: 0.6 } },
     evo: ['Basılı yön, şimşeğin topu nereye çakacağını seçer', 'Held direction picks where the bolt sends the ball'],
   },
+  bee: {
+    mini: 'dash',
+    passive: { icon: '🪽', name: ['VIZ VIZ', 'BUZZ BUZZ'], desc: ['Zıpla tuşunu basılı tut, kanatlarınla süzül', 'Hold jump to hover on your wings'], mods: { glide: 0.35 } },
+    a: { icon: '🍯', name: ['KOYU BAL', 'THICK HONEY'], desc: ['Bal tuzağı %45 uzun sürer', 'The honey trap lasts 45% longer'], mods: { superTime: 0.45 } },
+    b: { icon: '🐝', name: ['ARI İĞNESİ', 'STINGER'], desc: ['Smacına dokunan rakip yavaşlar', 'Rivals who touch your smash slow down'], mods: { slowHit: 0.6 } },
+    evo: ['Arı sürüsü 1,2 sn sonra topu sana getirir', 'Your swarm brings you the ball after 1.2s'],
+  },
+  penguin: {
+    mini: 'dash',
+    passive: { icon: '🧣', name: ['SICACIK ATKI', 'WARM SCARF'], desc: ['Sayı yiyince bar %14 dolar', 'Gain 14% super when you concede'], mods: { concedeFill: 0.14 } },
+    a: { icon: '🧊', name: ['KALIN BUZ', 'THICK ICE'], desc: ['Buz %45 uzun sürer', 'The ice lasts 45% longer'], mods: { superTime: 0.45 } },
+    b: { icon: '❄️', name: ['SOĞUK SMAÇ', 'COLD SMASH'], desc: ['Smacına dokunan rakip yavaşlar', 'Rivals who touch your smash slow down'], mods: { slowHit: 0.6 } },
+    evo: ['1 sn sonra bir kar topu rakibi 0,8 sn dondurur', 'After 1s a snowball freezes the rival for 0.8s'],
+  },
+  fox: {
+    mini: 'dash',
+    passive: { icon: '🐾', name: ['SESSİZ PATİ', 'SOFT PAWS'], desc: ['Plase atınca bar %10 daha dolar', 'Tips give 10% more super'], mods: { tipFill: 0.1 } },
+    a: { icon: '💰', name: ['DOLU ÇUVAL', 'FULL SACK'], desc: ['Maça %35 dolu barla başlarsın', 'Start with 35% super'], mods: { startFill: 0.35 } },
+    b: { icon: '🎭', name: ['ŞAŞIRTMA', 'TRICKSTER'], desc: ['Smacına dokunan rakip yavaşlar', 'Rivals who touch your smash slow down'], mods: { slowHit: 0.6 } },
+    evo: ['Çaldıktan sonra 6 sn boyunca smaçların rakibi kandırır', 'After the theft your smashes fool the rival for 6s'],
+  },
+  cupcake: {
+    mini: 'hop',
+    passive: { icon: '🍒', name: ['ŞEKER KOMASI', 'SUGAR RUSH'], desc: ['Sayı yiyince bar %14 dolar', 'Gain 14% super when you concede'], mods: { concedeFill: 0.14 } },
+    a: { icon: '🧁', name: ['ÇİFTE KREMA', 'DOUBLE CREAM'], desc: ['Küçültme %40 uzun sürer', 'The shrinking lasts 40% longer'], mods: { superTime: 0.4 } },
+    b: { icon: '🍰', name: ['AĞIR PASTA', 'HEAVY CAKE'], desc: ['Smacına dokunan rakip geri savrulur', 'Your smashes knock rivals back'], mods: { knock: 5 } },
+    evo: ['Bomba yere krema saçar, rakip kayar', 'The bomb spills cream, the rival slips'],
+  },
 };
 
 export const KIT_RULES = {

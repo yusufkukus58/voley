@@ -1,0 +1,9 @@
+{
+  "appId": "com.blobvolley.captest",
+  "appName": "Blob Volley Cap",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#1c5aa8",
+    "allowMixedContent": false
+  }
+}

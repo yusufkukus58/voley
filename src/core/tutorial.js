@@ -3,6 +3,7 @@ import { CONFIG } from '../config/config.js';
 import { aimShot } from '../entities/player.js';
 import { TutorialView } from '../ui/tutorialView.js';
 import { L } from './i18n.js';
+import { controls } from './controls.js';
 
 // ÖĞRETİCİ (tutorial): five tiny drills that are played, not read, then a real mini match
 // to 3 points. The world stops at the moment a button is needed and goes on when it is
@@ -32,7 +33,7 @@ const DRILLS = [
     icon: '🏃',
     title: () => L('YÜRÜ', 'MOVE'),
     text: (t) => (t.touch
-      ? L('Sol tarafa parmağını koy, kaydır ve ışıklı yere git', 'Put your thumb on the left side, slide and reach the light')
+      ? L('Solda parmağını kaydır veya oklara bas', 'Slide on the left or hold an arrow')
       : L('Işıklı yere yürü', 'Walk to the light')),
     keys: ['A', 'D'],
     hint: 'move',
@@ -93,10 +94,21 @@ export class Tutorial {
   constructor(g) {
     this.g = g;
     this.touch = !!g.touch;
-    this.drill = DRILLS[0]; // null during the mini match
+    // First visit: get to the court quickly. Settings keeps all five lessons.
+    this.lessons = g.profile.isNew
+      ? DRILLS.slice(0, 3).map((d) => ({ ...d, reps: 1 }))
+      : DRILLS;
+    if (this.touch && controls === 'assist') {
+      this.lessons = this.lessons.map(d => d.id !== 'jump' ? d : {
+        ...d, hold: false,
+        text: () => L('Sağa bir kez dokun. Zıplayıp smaç vurursun!', 'Tap the right side once to jump and smash!'),
+        miss: () => L('Top yaklaşınca sağa dokun!', 'Tap when the ball gets close!'),
+      });
+    }
+    this.drill = this.lessons[0];
     this.view = new TutorialView({
       portrait: () => g.menu.portraits[TUTORIAL_SETUP.p1],
-      steps: DRILLS.length + 1,
+      steps: this.lessons.length + 1,
       touch: this.touch,
       onSkip: () => { g.profile.skipTutorial(); g.openMenu(); },
     });
@@ -119,7 +131,7 @@ export class Tutorial {
 
   startDrill(index) {
     this.index = index;
-    this.drill = DRILLS[index] ?? null;
+    this.drill = this.lessons[index] ?? null;
     this.rep = 0;
     this.help = true;   // stop time at the right moment
     if (!this.drill) { this.startMatch(); return; }
@@ -267,7 +279,7 @@ export class Tutorial {
     const ready = this.asked > 0 && (this.id !== 'dig' || me.smartMove(g.ball) === 'dig')
       && !(this.help && this.id === 'perfect' && !me.onGround && this.asked < 2);
     const hold = this.id === 'jump' && all.actionHold;
-    return { action: all.action && ready, actionHold: hold, jumpHold: hold };
+    return { action: all.action && ready, touchAction: all.touchAction, actionHold: hold, jumpHold: hold };
   }
 
   // Something happened to player 1: a move ('dig', 'smash'...) or 'super'.
@@ -307,11 +319,11 @@ export class Tutorial {
     const { g } = this;
     this.marker.visible = false;
     this.view.show({
-      step: DRILLS.length,
+      step: this.lessons.length,
       icon: '🏐',
       title: L('SIRA MAÇTA!', 'MATCH TIME!'),
       text: this.touch
-        ? L(`${WIN_SCORE} sayı alan kazanır. Vururken sol parmağını kaydır, köşe seç.`, `First to ${WIN_SCORE} wins. Slide your left thumb while smashing to pick a corner.`)
+        ? L(`${WIN_SCORE} sayı alan kazanır. Vururken ok tuşuyla köşe seçebilirsin.`, `First to ${WIN_SCORE} wins. Hold an arrow while smashing to pick a corner.`)
         : L(`${WIN_SCORE} sayı alan kazanır. Vururken yön tuşuyla köşe seçebilirsin.`, `First to ${WIN_SCORE} wins. Hold a direction while smashing to pick a corner.`),
       match: true,
     });
