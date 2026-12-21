@@ -2,8 +2,8 @@ node_modules/
 dist/
 _tmp/
 .claude/settings.local.json
-resimler/
 *.log
-telefon/
 android/out/
 *.zip
+!BlobVolley-CrazyGames.zip
+*.exe
