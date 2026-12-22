@@ -19,6 +19,7 @@ mkdir -p "$OUT/classes" "$OUT/assets" telefon
 if [ "$MODE" = normal ]; then VITE=production; NAME=BlobVolley; else VITE=deneme; NAME=BlobVolley-deneme; fi
 VITE_ANDROID=1 npx vite build --mode "$VITE" --outDir "$OUT/assets/www" --emptyOutDir
 rm -f "$OUT/assets/www/sw.js" # the files are already in the app
+rm -rf "$OUT/assets/www/textures/hd" # larger backgrounds, only for computers
 
 "$BT/aapt2" compile --dir android/app/res -o "$OUT/res.zip"
 "$BT/aapt2" link -o "$OUT/app.apk" -I "$JAR" --manifest android/app/AndroidManifest.xml \

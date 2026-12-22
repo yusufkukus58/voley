@@ -830,6 +830,16 @@ function addBackdrop(scene, stale) {
   let wanted = null;
   let wantedHorizonV = B.horizonV;
 
+  // Computers stretch the picture over a big screen: they get a larger one as well, only of the arena in use.
+  const big = {};
+  const sharpen = (a) => {
+    if (PHONE || !a?.hd) return;
+    for (const id in big) if (id !== a.id) big[id].dispose(); // leaves the graphics card, not the page
+    const show = () => { if (wanted === a.texture) apply(big[a.id], 16 / 9, wantedHorizonV); };
+    if (big[a.id]) { show(); return; }
+    loadTexture(a.texture.replace('textures/', 'textures/hd/').replace('.jpg', '.webp'), (tex) => { big[a.id] = tex; show(); });
+  };
+
   const apply = (tex, aspect = 16 / 9, horizonV = B.horizonV) => {
     const h = B.width / aspect;
     plane.scale.set(B.width, h, 1);
@@ -853,6 +863,7 @@ function addBackdrop(scene, stale) {
       wanted = url;
       wantedHorizonV = horizonV;
       if (photoCache[url]) apply(photoCache[url], photoCache[url].image.width / photoCache[url].image.height, horizonV);
+      sharpen(CONFIG.arenas.find((a) => a.texture === url));
     },
     showTheme(theme) {
       wanted = `theme:${theme}`;
