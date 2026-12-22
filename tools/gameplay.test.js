@@ -336,27 +336,25 @@ for (const touch of [false, true]) test('guided movement, dig and jump reach a l
   tut.stop();
 });
 
-test('the language of the site is used until the player picks one by hand', async () => {
-  const keep = {};
-  globalThis.localStorage = { getItem: (k) => keep[k] ?? null, setItem: (k, v) => { keep[k] = String(v); } };
-  try {
-    const { followSite, LANG } = await import('../src/core/i18n.js');
-    const other = LANG === 'tr' ? 'en-US' : 'tr-TR';
-    assert.equal(followSite(undefined), false);
-    assert.equal(followSite(LANG === 'tr' ? 'tr-TR' : 'de-DE'), false); // already on screen
-    assert.equal(followSite(other), true);
-    const platform = new Platform();
-    let restarts = 0;
-    platform.restart = () => { restarts++; };
-    const game = { settings: {}, loadingStart() {} };
-    await platform.attach({ init: async () => {}, game, user: { systemInfo: { locale: other } } });
-    assert.equal(restarts, 1);
-    const late = new Platform(); // the game is open already: no restart
-    late.restart = () => { restarts++; };
-    late.loaded = true;
-    await late.attach({ init: async () => {}, game, user: { systemInfo: { locale: other } } });
-    assert.equal(restarts, 1);
-    keep.blobVolleyLang = LANG;
-    assert.equal(followSite(other), false);
-  } finally { delete globalThis.localStorage; }
+test('the game starts in English and every language has every text', async () => {
+  const { DEFAULT_LANG, LANGS, L, T, setLang, leagueShort, ballName } = await import('../src/core/i18n.js');
+  assert.equal(DEFAULT_LANG, 'en');
+  const all = await Promise.all(Object.keys(LANGS).filter((l) => l !== 'en' && l !== 'tr')
+    .map(async (l) => [l, (await import(`../src/lang/${l}.js`)).default]));
+  const keys = Object.keys(all[0][1]).sort();
+  for (const [lang, words] of all) {
+    assert.deepEqual(Object.keys(words).sort(), keys, lang);
+    for (const [en, to] of Object.entries(words)) for (const n of to.match(/\{\d\}/g) ?? []) assert.ok(en.includes(n), `${lang}: ${en}`);
+  }
+  setLang('de');
+  assert.equal(L('OYNA', 'PLAY'), 'SPIELEN');
+  assert.equal(T('250 COINS'), '250 MÜNZEN');
+  assert.equal(T('Use your super 3 times'), 'Nutze deinen Super 3-mal');
+  assert.equal(T('👑 ROYAL'), '👑 KÖNIGLICH');
+  assert.equal(T('not in the list'), 'not in the list');
+  assert.equal(leagueShort({ id: 'lg_gold', name: 'GOLD LEAGUE' }), 'GOLD');
+  assert.equal(ballName({ id: 'none', name: '🏐 CLASSIC' }), '🏐 KLASSISCH');
+  setLang('tr');
+  assert.equal(L('OYNA', 'PLAY'), 'OYNA');
+  setLang('en');
 });

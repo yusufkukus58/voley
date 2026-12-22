@@ -1,5 +1,5 @@
 import { gearSvg } from './icons.js';
-import { L, LANG, setLang } from '../core/i18n.js';
+import { L, LANG, LANGS, setLang } from '../core/i18n.js';
 import { QUALITY_MODES, qualityMode } from '../core/quality.js';
 import { calm, setCalm } from '../core/calm.js';
 import { installRow } from './install.js';
@@ -21,9 +21,9 @@ export function showSettings(parent, profile, sfx, onSyncAudio, onTutorial, onQu
             <button class="claim save-name">${L('KAYDET', 'SAVE')}</button>
           </div>
         </div>
-        <div class="set-row">
-          <span>${L('DİL / LANGUAGE', 'LANGUAGE / DİL')}</span>
-          <button class="set-tog lang-btn">${LANG === 'tr' ? '🇹🇷 TÜRKÇE' : '🇬🇧 ENGLISH'}</button>
+        <div class="set-row lang-row">
+          <span>🌐 ${L('DİL', 'LANGUAGE')}</span>
+          <div class="lang-pick">${Object.entries(LANGS).map(([id, name]) => `<button class="set-tog lang-btn ${id === LANG ? '' : 'off'}" data-lang="${id}">${name}</button>`).join('')}</div>
         </div>
         <div class="set-row">
           <span>${L('SES EFEKTLERİ', 'SOUND EFFECTS')}</span>
@@ -110,8 +110,10 @@ export function showSettings(parent, profile, sfx, onSyncAudio, onTutorial, onQu
     fxBtn.classList.toggle('off', calm.matches);
   };
 
-  wrap.querySelector('.lang-btn').addEventListener('click', () => {
-    setLang(LANG === 'tr' ? 'en' : 'tr');
+  wrap.querySelector('.lang-pick').addEventListener('click', (e) => {
+    const lang = e.target.closest('button')?.dataset.lang;
+    if (!lang || lang === LANG) return;
+    setLang(lang);
     location.reload();
   });
   wrap.querySelector('.tut-btn').addEventListener('click', () => { close(); onTutorial?.(); });

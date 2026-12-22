@@ -92,7 +92,7 @@ let counting = true;
 
 // A random tip under the loading bar; its picture (assets/art/tips/<n>) shows once it is drawn.
 const touch = matchMedia('(pointer: coarse)').matches;
-const key = touch ? L('butona', 'the button') : 'SPACE';
+const key = touch ? L('butona', 'the button') : L('SPACE', 'SPACE');
 const TIPS = [
   L(`Top alçaktan gelirken <b>${key}</b> bas: manşetle havaya kaldır.`, `Ball coming low? Press <b>${key}</b> to bump it up.`),
   touch ? L('Yardımlı modda <b>sağa bir kez dokun</b>, zıplayıp smaç vur!', 'In Assist, <b>tap the right side once</b> to jump and smash!')

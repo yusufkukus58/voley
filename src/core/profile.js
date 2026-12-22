@@ -10,7 +10,7 @@ import { SEASON_STEPS, SEASON_AGAIN, seasonIdOf, seasonOf, seasonEnd, stepsAt } 
 import { TRAININGS, TRAINING_MAX, trainingCost, KIT_RULES, TOWER } from '../config/powers.js';
 import { L } from './i18n.js';
 
-const DEFAULT_NAMES = new Set(['', 'PLAYER', 'OYUNCU']);
+const DEFAULT_NAMES = new Set(['', 'PLAYER', 'OYUNCU', 'JUGADOR', 'JOGADOR', 'SPIELER', 'JOUEUR']);
 
 // Everything the player keeps between visits (localStorage): coins, trophies, unlocked blobs,
 // character cards, chests, bought 3D balls & auras, level + XP, achievements & daily gift.

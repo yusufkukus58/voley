@@ -14,6 +14,8 @@ Kutulara aşağıdaki İngilizce yazılar girecek.
 
 **Devices:** Desktop, mobile, tablet
 
+**Languages:** English (default), Turkish, Spanish, Portuguese (Brazil), German, French
+
 ## Short description
 
 Jump, dig and smash in fast 3D beach volleyball with 24 funny blob heroes!
@@ -34,6 +36,7 @@ Play a quick match, follow the story, climb the tower, win the cup or try the we
 - 2 players on one keyboard, or 1v1 online with a room code
 - Upgrades, hero powers, balls and auras to collect
 - Works on computers, phones and tablets
+- 6 languages: English, Turkish, Spanish, Portuguese, German, French
 
 ## Controls
 

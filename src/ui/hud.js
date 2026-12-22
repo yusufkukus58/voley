@@ -37,7 +37,7 @@ export class Hud {
       <div class="lvl-ribbon hidden"></div>
       <div class="onboard-hints hidden">
         <span><b>A / D</b> ${L('Hareket', 'Move')}</span>
-        <span><b>SPACE</b> ${L('Manşet · Zıpla · Smaç (tek tuş)', 'Dig · Jump · Smash (one key)')}</span>
+        <span><b>${L('SPACE', 'SPACE')}</b> ${L('Manşet · Zıpla · Smaç (tek tuş)', 'Dig · Jump · Smash (one key)')}</span>
         <span><b>S / ▼</b> ${L('Süper', 'Super')}</span>
       </div>
       <div class="boss-call"></div>

@@ -1,36 +1,72 @@
-// Lightweight bilingual TR / EN switch.
-const KEY = 'blobVolleyLang'; // chosen by hand in the settings
-const SITE_KEY = 'blobVolleySiteLang'; // the language of the site the game runs on
-export const DEFAULT_LANG = /^tr(-|$)/i.test(globalThis.navigator?.language || 'tr') ? 'tr' : 'en';
+// Languages. The game starts in English; the player picks another one in the settings.
+// Every text stands in the code in Turkish and English: L(turkish, english). The other languages are found
+// by the English text in src/lang/<code>.js; what is missing there shows in English.
+import es from '../lang/es.js';
+import pt from '../lang/pt.js';
+import de from '../lang/de.js';
+import fr from '../lang/fr.js';
+
+const KEY = 'blobVolleyLang';
+export const DEFAULT_LANG = 'en';
+export const LANGS = { en: 'English', tr: 'Türkçe', es: 'Español', pt: 'Português', de: 'Deutsch', fr: 'Français' };
+const WORDS = { es, pt, de, fr };
 
 export let LANG = (() => {
   try {
-    for (const key of [KEY, SITE_KEY]) {
-      const saved = localStorage.getItem(key);
-      if (saved === 'tr' || saved === 'en') return saved;
-    }
+    const saved = localStorage.getItem(KEY);
+    if (Object.hasOwn(LANGS, saved)) return saved;
   } catch { /* ignore storage errors */ }
   return DEFAULT_LANG;
 })();
 
-export const isTr = () => LANG === 'tr';
-export const L = (trText, enText) => (LANG === 'tr' ? trText : enText);
-
-export function setLang(lang) {
-  LANG = lang === 'en' ? 'en' : 'tr';
-  try { localStorage.setItem(KEY, LANG); } catch { /* ignore */ }
+let known = new Map(); // English text -> translation, also with its values filled in
+let patterns = null; // texts with values in them ("{0} COINS"), the most exact ones first
+function patternsOf(words) {
+  return Object.keys(words).filter((k) => /\{\d\}/.test(k)).map((k) => {
+    const bare = k.replace(/\{\d\}/g, '');
+    const value = bare.trim().length < 4 ? '(\\d+)' : '(.*?)'; // very short ones ("{0}m") only fit numbers
+    const parts = k.split(/\{(\d)\}/);
+    const order = parts.filter((_, i) => i % 2);
+    const re = parts.map((x, i) => (i % 2 ? value : x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('');
+    return { size: bare.length, re: new RegExp(`^${re}$`, 's'), order, to: words[k] };
+  }).sort((a, b) => b.size - a.size);
 }
 
-// The site's own language (CrazyGames' locale), as long as the player chose none by hand. Anything but Turkish gets English.
-// True: another language than the one on screen, and it is kept, so a reload shows it.
-export function followSite(locale) {
-  if (typeof locale !== 'string' || !locale) return false;
-  const lang = /^tr(-|_|$)/i.test(locale) ? 'tr' : 'en';
-  try {
-    if (localStorage.getItem(KEY)) return false;
-    localStorage.setItem(SITE_KEY, lang);
-    return lang !== LANG && localStorage.getItem(SITE_KEY) === lang;
-  } catch { return false; }
+// The English text in the player's language.
+export function T(en) {
+  const words = WORDS[LANG];
+  if (!words || typeof en !== 'string') return en;
+  if (Object.hasOwn(words, en)) return words[en];
+  let out = known.get(en);
+  if (out !== undefined) return out;
+  out = en;
+  const icon = /^([^\p{L}\p{N}<{]+ )(.+)$/su.exec(en); // "👑 ROYAL": the picture stays, the word is looked up
+  if (icon && Object.hasOwn(words, icon[2])) out = icon[1] + words[icon[2]];
+  else {
+    patterns ??= patternsOf(words);
+    for (const { re, order, to } of patterns) {
+      const m = re.exec(en);
+      if (!m) continue;
+      out = to.replace(/\{(\d)\}/g, (all, n) => { const at = order.indexOf(n); return at < 0 ? '' : T(m[at + 1]); });
+      break;
+    }
+  }
+  if (known.size > 600) known = new Map();
+  known.set(en, out);
+  return out;
+}
+
+// For checks: what was asked for and has no translation.
+export const missing = () => (WORDS[LANG] ? [...known].filter(([en, to]) => en === to && !Object.hasOwn(WORDS[LANG], en)).map(([en]) => en) : []);
+
+export const isTr = () => LANG === 'tr';
+export const L = (trText, enText) => (LANG === 'tr' ? trText : T(enText));
+
+export function setLang(lang) {
+  LANG = Object.hasOwn(LANGS, lang) ? lang : DEFAULT_LANG;
+  known = new Map();
+  patterns = null;
+  try { localStorage.setItem(KEY, LANG); } catch { /* ignore */ }
 }
 
 // Translated maps for static config entries (rarities, arenas, heroes, supers, chests, quests, leagues, achievements, road).
@@ -235,21 +271,21 @@ const TR_EVENT = {
   sakuraWind: 'SAKURA ESİNTİSİ',
 };
 
-export const rarityName = (r, fb) => (isTr() ? (TR_RARITY[r] ?? fb) : fb);
-export const arenaName = (id, fb) => (isTr() ? (TR_ARENA[id] ?? fb) : fb);
-export const blobName = (b) => (isTr() ? (TR_BLOB[b.id]?.[0] ?? b.name) : b.name);
-export const blobTitle = (b) => (isTr() ? (TR_BLOB[b.id]?.[1] ?? b.title) : b.title);
-export const superName = (key, fb) => (isTr() ? (TR_SUPER[key]?.[0] ?? fb) : fb);
-export const superDesc = (key, fb) => (isTr() ? (TR_SUPER[key]?.[1] ?? fb) : fb);
-export const chestName = (id, fb) => (isTr() ? (TR_CHEST[id]?.[0] ?? fb) : fb);
-export const chestDesc = (id, fb) => (isTr() ? (TR_CHEST[id]?.[1] ?? fb) : fb);
-export const ballName = (b) => (isTr() ? (b.tr ?? TR_BALL[b.id] ?? b.name) : b.name);
-export const auraName = (a) => (isTr() ? (TR_AURA[a.id] ?? a.name) : a.name);
-export const questTitle = (id, fb) => (isTr() ? (TR_QUEST[id] ?? fb) : fb);
-export const leagueName = (lg) => (isTr() ? (TR_LEAGUE[lg.id] ?? lg.name) : lg.name);
-export const leagueShort = (lg) => leagueName(lg).replace(' LİGİ', '').replace(' LİG', '').replace(' LEAGUE', '');
-export const achName = (a) => (isTr() ? (TR_ACH[a.id]?.[0] ?? a.name) : a.name);
-export const achDesc = (a) => (isTr() ? (TR_ACH[a.id]?.[1] ?? a.desc) : a.desc);
-export const roadLabel = (m) => (isTr() ? (TR_ROAD[m.id] ?? m.label) : m.label);
-export const powerupLabel = (kind, fb) => (isTr() ? (TR_POWERUP[kind] ?? fb) : fb);
-export const eventName = (theme, id, fb) => (isTr() ? (theme === 'dojo' ? TR_EVENT.sakuraWind : (TR_EVENT[id] ?? fb)) : fb);
+export const rarityName = (r, fb) => (isTr() ? (TR_RARITY[r] ?? fb) : T(fb));
+export const arenaName = (id, fb) => (isTr() ? (TR_ARENA[id] ?? fb) : (id === 'space' && WORDS[LANG]?.['OUTER SPACE']) || T(fb)); // "SPACE" is also the key
+export const blobName = (b) => (isTr() ? (TR_BLOB[b.id]?.[0] ?? b.name) : T(b.name));
+export const blobTitle = (b) => (isTr() ? (TR_BLOB[b.id]?.[1] ?? b.title) : T(b.title));
+export const superName = (key, fb) => (isTr() ? (TR_SUPER[key]?.[0] ?? fb) : T(fb));
+export const superDesc = (key, fb) => (isTr() ? (TR_SUPER[key]?.[1] ?? fb) : T(fb));
+export const chestName = (id, fb) => (isTr() ? (TR_CHEST[id]?.[0] ?? fb) : T(fb));
+export const chestDesc = (id, fb) => (isTr() ? (TR_CHEST[id]?.[1] ?? fb) : T(fb));
+export const ballName = (b) => (isTr() ? (b.tr ?? TR_BALL[b.id] ?? b.name) : T(b.name));
+export const auraName = (a) => (isTr() ? (TR_AURA[a.id] ?? a.name) : T(a.name));
+export const questTitle = (id, fb) => (isTr() ? (TR_QUEST[id] ?? fb) : T(fb));
+export const leagueName = (lg) => (isTr() ? (TR_LEAGUE[lg.id] ?? lg.name) : T(lg.name));
+export const leagueShort = (lg) => (isTr() ? leagueName(lg).replace(' LİGİ', '').replace(' LİG', '') : T(lg.name.replace(' LEAGUE', '')));
+export const achName = (a) => (isTr() ? (TR_ACH[a.id]?.[0] ?? a.name) : T(a.name));
+export const achDesc = (a) => (isTr() ? (TR_ACH[a.id]?.[1] ?? a.desc) : T(a.desc));
+export const roadLabel = (m) => (isTr() ? (TR_ROAD[m.id] ?? m.label) : T(m.label));
+export const powerupLabel = (kind, fb) => (isTr() ? (TR_POWERUP[kind] ?? fb) : T(fb));
+export const eventName = (theme, id, fb) => (isTr() ? (theme === 'dojo' ? TR_EVENT.sakuraWind : (TR_EVENT[id] ?? fb)) : T(fb));

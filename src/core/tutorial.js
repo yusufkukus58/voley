@@ -142,7 +142,7 @@ export class Tutorial {
   show(extra = {}) {
     const d = this.drill;
     this.view.show({
-      step: this.index, icon: d.icon, title: d.title(), text: d.text(this), keys: d.keys, hold: d.hold, hint: d.hint,
+      step: this.index, icon: d.icon, title: d.title(), text: d.text(this), keys: d.keys?.map((k) => L(k, k)), hold: d.hold, hint: d.hint,
       ...extra,
     });
   }

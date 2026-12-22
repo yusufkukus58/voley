@@ -50,7 +50,7 @@ export function showChests(parent, profile, portraits, sound, models = {}) {
     <i class="mk-awn"></i>
     <header class="mk-top">
       <button class="panel-x mk-back" aria-label="${L('GERİ', 'BACK')}"></button>
-      <h2>MARKET</h2>
+      <h2>${L('MARKET', 'MARKET')}</h2>
       <b class="coin-pill mk-coins"></b>
     </header>
     <div class="mk-shelf">

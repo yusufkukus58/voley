@@ -1,7 +1,7 @@
 {
   "name": "Blob Volley",
   "short_name": "Blob Volley",
-  "description": "3D plaj voleybolu: kahramanlar, süper güçler, arenalar",
+  "description": "3D beach volleyball: heroes, super powers, arenas",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
