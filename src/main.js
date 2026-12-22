@@ -48,6 +48,33 @@ const loaderEl = document.getElementById('loader');
 const loadBar = loaderEl?.querySelector('.load-bar i');
 const loadMsg = loaderEl?.querySelector('.load-msg');
 
+// The bar covers the whole start: code (creeps by CSS), models and pictures, then building the game.
+// It moves by a transform transition, which keeps going even while building blocks the page.
+const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+const painted = () => Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), nap(120)]);
+const barAt = () => {
+  const width = loadBar?.offsetWidth;
+  return width ? Math.max(0, 100 + (new DOMMatrixReadOnly(getComputedStyle(loadBar).transform).m41 / width) * 100) : 0;
+};
+let barGoal = 0;
+function moveBar(pct, ms) {
+  if (!loadBar || pct <= barGoal) return;
+  if (!barGoal) {
+    loadBar.style.transform = `translateX(${barAt() - 100}%)`;
+    loadBar.style.animation = 'none';
+    loadBar.getBoundingClientRect();
+  }
+  barGoal = pct;
+  loadBar.style.transition = `transform ${ms}ms cubic-bezier(.2,.6,.4,1)`;
+  loadBar.style.transform = `translateX(${pct - 100}%)`;
+}
+let counting = true;
+(function count() {
+  if (!counting || !loadMsg) return;
+  loadMsg.textContent = `${L('Yükleniyor', 'Loading')} ${L('%', '')}${Math.round(barAt())}${L('', '%')}`;
+  requestAnimationFrame(count);
+})();
+
 // A random tip under the loading bar; its picture (assets/art/tips/<n>) shows once it is drawn.
 const touch = matchMedia('(pointer: coarse)').matches;
 const key = touch ? L('butona', 'the button') : 'SPACE';
@@ -76,15 +103,19 @@ const lobbyPics = [
   img.src = src;
   return img.decode().catch(() => {});
 });
+const parts = critical.size + lobbyPics.length;
+let partsDone = 0;
+const partDone = () => moveBar(30 + (50 * ++partsDone) / parts, 350);
+lobbyPics.forEach((pic) => pic.then(partDone));
 const picsReady = Promise.race([Promise.all(lobbyPics), new Promise((r) => setTimeout(r, 6000))]);
 
 try {
-  const models = await loadModels([...critical], (done, total) => {
-    const pct = total ? Math.round((done / total) * 100) : 100;
-    if (loadBar) loadBar.style.width = `${pct}%`;
-    if (loadMsg) loadMsg.textContent = `${L('Yükleniyor', 'Loading')} ${pct}%`;
-  });
+  const models = await loadModels([...critical], partDone);
   await picsReady;
+  counting = false;
+  if (loadMsg) loadMsg.textContent = L('Saha hazırlanıyor...', 'Preparing the court...');
+  moveBar(96, 1500);
+  await painted(); // the move must be on screen before building blocks the page
   const game = new Game(document.getElementById('game'), models);
   platform.ready(game.sfx);
   game.start();
@@ -99,6 +130,9 @@ try {
   if (import.meta.env.DEV) window.game = game;
 
   if (loaderEl) {
+    await painted();
+    moveBar(100, 180);
+    await nap(240);
     loaderEl.classList.add('done');
     setTimeout(() => loaderEl.remove(), 320);
   }
@@ -111,5 +145,6 @@ try {
   }
 } catch (err) {
   console.error('[boot] failed to start game:', err);
+  counting = false;
   if (loadMsg) loadMsg.textContent = L('Oyun yüklenemedi. Lütfen sayfayı yenileyin.', 'Failed to load game. Please refresh.');
 }

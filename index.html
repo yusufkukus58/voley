@@ -961,17 +961,19 @@
     #loader h1 span { display: block; color: #3fa9e0; }
     #loader .load-bar { width: min(320px, 76vw); height: 22px; border-radius: 999px; padding: 3px;
       background: rgba(20,51,74,.65); border: 3px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,.25); overflow: hidden; }
-    #loader .load-bar i { display: block; height: 100%; width: 0%; border-radius: 999px;
-      background: linear-gradient(90deg, #ffe27a, #ffbf1f); transition: width .12s ease-out; }
+    /* Slides with transform, so it keeps moving while the game is being built. Until main.js runs it creeps by itself. */
+    #loader .load-bar i { display: block; height: 100%; border-radius: 999px; transform: translateX(-103%);
+      background: linear-gradient(90deg, #ffe27a, #ffbf1f); will-change: transform; animation: load-creep 5s cubic-bezier(.1,.6,.3,1) forwards; }
+    @keyframes load-creep { to { transform: translateX(-70%); } }
     #loader .load-tip { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: min(460px, 86vw);
       color: #fff; font-weight: 800; font-size: 15px; text-align: center; text-shadow: 0 2px 4px rgba(0,0,0,.45); }
-    #loader .load-tip:empty { display: none; }
+    #loader .load-tip:empty { height: calc(min(236px, 45vw, 42vh) + 30px); } /* keeps the title from jumping when the tip arrives */
     #loader .load-tip img { width: min(420px, 80vw, 42vh * 16 / 9); aspect-ratio: 16 / 9; object-fit: cover;
       border-radius: 18px; border: 4px solid #fff; box-shadow: 0 8px 24px rgba(0,0,0,.3); }
     #loader .load-tip b { color: #ffcc2e; }
     @media (max-height: 520px) { #loader { gap: 8px; } #loader h1 { font-size: 13vh; } #loader h1 span { display: inline; margin-left: .25em; }
       #loader .load-tip { gap: 6px; font-size: 13px; } }
-    #loader .load-msg { margin: 0; color: #fff; font-weight: 900; font-size: 16px; letter-spacing: 1px;
+    #loader .load-msg { margin: 0; min-height: 1.2em; color: #fff; font-weight: 900; font-size: 16px; letter-spacing: 1px;
       text-shadow: 0 2px 4px rgba(0,0,0,.45); }
   </style>
 </head>
@@ -981,7 +983,7 @@
   <div id="loader">
     <h1>BLOB<span>VOLLEY</span></h1>
     <div class="load-bar"><i></i></div>
-    <p class="load-msg">Yükleniyor %0</p>
+    <p class="load-msg"></p>
     <div class="load-tip"></div>
   </div>
   <script type="module" src="/src/main.js"></script>
