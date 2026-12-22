@@ -20,7 +20,6 @@ export function showKit(parent, profile, blob, portrait, sound) {
     <div class="panel kit-panel" style="--c:${hex(blob.color)}">
       <h3>${blobName(blob)}</h3>
       <button class="panel-x">✕</button>
-      <b class="coin-pill kit-coins"></b>
       <div class="panel-body"></div>
     </div>`;
   parent.appendChild(wrap);
@@ -53,38 +52,40 @@ export function showKit(parent, profile, blob, portrait, sound) {
     const cost = profile.upgradePrice(blob.id);
     const off = profile.upgradeDiscount(blob.id);
     const missing = Math.max(0, (cost ?? 0) - profile.coins);
+    const foot = footOf(owned, lvl, cost, off, missing);
     const talent = (key) => {
       const t = K[key];
       const on = lvl >= R.talentAt && pick === key;
       return `<button class="kit-tal ${on ? 'on' : ''}" data-tal="${key}" ${lvl < R.talentAt ? 'disabled' : ''}>
         <span>${ico(t.icon)}</span><b>${L(...t.name)}</b><small>${L(...t.desc)}</small></button>`;
     };
-    wrap.querySelector('.kit-coins').innerHTML = `${coinSvg(18)} ${profile.coins}`;
+    // Low screens show two columns: hero and button on the left, the levels on the right (index.html).
     body.innerHTML = `
-      <div class="kit-head">
+      <div class="kit-side"><div class="kit-head">
         <img src="${portrait ?? ''}" alt="">
         <div>
           <div class="kit-half"><b>${L('YARIM BAR', 'HALF BAR')}</b> ${ico(mini.icon)} ${L(...mini.name)}</div>
           <div class="kit-full"><b>${L('DOLU BAR', 'FULL BAR')}</b> ${ico(sp.icon)} ${superName(blob.super, sp.name)}</div>
           <small>${superDesc(blob.super, sp.desc)}</small>
         </div>
-      </div>
-      ${row(2, lvl, K.passive.icon, L(...K.passive.name), L(...K.passive.desc))}
+        <b class="coin-pill kit-coins">${coinSvg(18)} ${profile.coins}</b>
+      </div><div class="kit-foot">${foot}</div></div>
+      <div class="kit-rows">${row(2, lvl, K.passive.icon, L(...K.passive.name), L(...K.passive.desc))}
       <div class="kit-row kit-choice ${lvl >= 3 ? 'on' : ''} ${lvl === 2 ? 'next' : ''}">
         <b class="kit-lv">${L('SV', 'LV')}3</b>
         <div class="kit-tals">${talent('a')}<i>${L('VEYA', 'OR')}</i>${talent('b')}</div>
       </div>
       ${row(4, lvl, '🔋', L('HIZLI ŞARJ', 'QUICK CHARGE'), L(`Süper bar %${R.fillBonus * 100} hızlı dolar`, `Super charges ${R.fillBonus * 100}% faster`))}
-      ${row(5, lvl, sp.icon, `${L('EVRİM', 'EVOLUTION')}: ${superName(blob.super, sp.name)} ★`, L(...K.evo))}
-      ${!owned ? `<p class="kit-note">${L('Önce bu kahramanın kilidini aç.', 'Unlock this hero first.')}</p>`
-        : cost === null ? `<p class="kit-note">✔ ${L('Bu kahraman son seviyede!', 'This hero is maxed out!')}</p>`
-          : `<button class="claim big kit-up ${missing ? 'off' : ''}">
+      ${row(5, lvl, sp.icon, `${L('EVRİM', 'EVOLUTION')}: ${superName(blob.super, sp.name)} ★`, L(...K.evo))}</div>`;
+  };
+  const footOf = (owned, lvl, cost, off, missing) => (!owned ? `<p class="kit-note">${L('Önce bu kahramanın kilidini aç.', 'Unlock this hero first.')}</p>`
+    : cost === null ? `<p class="kit-note">✔ ${L('Bu kahraman son seviyede!', 'This hero is maxed out!')}</p>`
+      : `<button class="claim big kit-up ${missing ? 'off' : ''}">
               ▲ ${L(`SEVİYE ${lvl + 1} YAP`, `UPGRADE TO LEVEL ${lvl + 1}`)} · ${off ? `<s>${cost + off}</s> ` : ''}${cost} ${coinSvg(20)}</button>
             <p class="kit-note small">${L('HIZ, ZIPLAMA ve GÜÇ +0.5', 'SPEED, JUMP and POWER +0.5')} · ${
   missing ? `<b class="miss">${L(`${missing} altın daha lazım`, `${missing} more coins needed`)}</b>`
     : off ? L(`🃏 kartların ${off} altın indirdi`, `🃏 your cards saved ${off} coins`)
-      : L('🃏 sandıktan çıkan kartlar ucuzlatır', '🃏 cards from chests make it cheaper')}</p>`}`;
-  };
+      : L('🃏 sandıktan çıkan kartlar ucuzlatır', '🃏 cards from chests make it cheaper')}</p>`);
 
   body.addEventListener('click', (e) => {
     const tal = e.target.closest('[data-tal]');

@@ -169,7 +169,10 @@ export class Profile {
         daily,
         quests,
       }));
-    } catch { /* storage blocked or full */ }
+    } catch { // storage blocked or full: play on, but tell the player once (main.js)
+      if (!this.unsaved) globalThis.dispatchEvent?.(new Event('blob-unsaved'));
+      this.unsaved = true;
+    }
     this.listeners.forEach((f) => f());
   }
 

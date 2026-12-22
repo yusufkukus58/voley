@@ -102,7 +102,7 @@ export class PickScreen {
         <div class="grid">${BLOBS.map((b, i) => `
             <button class="card hcard" data-blob="${b.id}" aria-label="${blobName(b)}" style="--i:${i}">
               ${heroCard(b, { portrait: portraits[b.id] ?? '' })}
-              <i class="up-dot">▲</i><i class="badge b1">O1</i><i class="badge b2">O2</i>
+              <i class="up-dot">▲</i><i class="badge b1">${L('O1', 'P1')}</i><i class="badge b2">${L('O2', 'P2')}</i>
             </button>`).join('')}</div>
         ${hero('p2')}</div>
       <div class="pick-bottom">

@@ -56,6 +56,8 @@ export function showChests(parent, profile, portraits, sound, models = {}) {
     <div class="mk-shelf">
       ${['scratch', 'packs', 'deals', 'chests'].map((id, i) => `<section data-sec="${id}" style="--i:${i}"><h3></h3><div class="mk-row"></div></section>`).join('')}
     </div>
+    <button class="mk-go left" data-go="-1" aria-label="${L('Sola kaydır', 'Slide left')}"></button>
+    <button class="mk-go right" data-go="1" aria-label="${L('Sağa kaydır', 'Slide right')}"></button>
     <nav class="mk-tabs">
       ${tab('scratch', `<img src="${art('scratch/frame')}" alt="">`, L('KAZI KAZAN', 'SCRATCH'))}
       ${tab('packs', chestSvg('pack_star', 30), L('PAKETLER', 'PACKS'))}
@@ -154,8 +156,9 @@ export function showChests(parent, profile, portraits, sound, models = {}) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.classList.contains('mk-back')) { close(); return; }
-    const { to, open, all, buy, deal } = b.dataset;
-    if (to) {
+    const { to, open, all, buy, deal, go } = b.dataset;
+    if (go) shelf.scrollBy({ left: go * shelf.clientWidth * 0.7, behavior: calm.matches ? 'auto' : 'smooth' });
+    else if (to) {
       const s = sec(to);
       shelf.scrollTo({ left: s.offsetLeft - (shelf.clientWidth - s.offsetWidth) / 2, behavior: calm.matches ? 'auto' : 'smooth' });
     } else if (open) openNow(open, ctx, { onDone: draw });
@@ -178,6 +181,8 @@ export function showChests(parent, profile, portraits, sound, models = {}) {
   const light = () => {
     const end = shelf.scrollWidth - shelf.clientWidth;
     const x = shelf.scrollLeft;
+    q('.mk-go.left').classList.toggle('on', x > 8);
+    q('.mk-go.right').classList.toggle('on', x < end - 8);
     const at = x < 8 ? 0 : x > end - 8 ? Infinity : x + shelf.clientWidth / 2;
     const on = [...shelf.children].findLast((s) => s.offsetLeft <= at) ?? shelf.children[0];
     wrap.querySelectorAll('[data-to]').forEach((b) => b.classList.toggle('on', b.dataset.to === on.dataset.sec));
@@ -186,4 +191,5 @@ export function showChests(parent, profile, portraits, sound, models = {}) {
 
   draw();
   light();
+  new ResizeObserver(light).observe(shelf);
 }

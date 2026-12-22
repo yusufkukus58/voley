@@ -30,7 +30,7 @@
   background: linear-gradient(180deg, #b6ff5e, #58d02a 48%, #2fa51d 52%, #39b824); box-shadow: 0 0 0 3px #0f1526, inset 0 3px 0 rgba(255,255,255,.65), inset 0 -6px 0 rgba(10,90,14,.6), 0 8px 18px rgba(0,0,0,.45); }
 #menu .play-big b { display: flex; align-items: center; gap: .2em; font-family: 'Lilita One', 'Fredoka', sans-serif; font-weight: 400; font-size: clamp(28px, 7.4vh, 54px); line-height: .95; letter-spacing: 1.5px; -webkit-text-stroke: 6px #12420f; paint-order: stroke fill; }
 #menu .play-big b img { height: .95em; filter: drop-shadow(0 3px 2px rgba(0,0,0,.35)); animation: lbBall 2.2s 1s ease-in-out infinite; }
-#menu .play-big small { font-size: clamp(9px, 1.9vh, 13px); font-weight: 700; letter-spacing: .6px; text-shadow: 0 1px 2px rgba(0,60,0,.8); }
+#menu .play-big small { font-size: clamp(11.5px, 1.9vh, 13px); font-weight: 700; letter-spacing: .6px; text-shadow: 0 1px 2px rgba(0,60,0,.8); }
 
 /* The hero on its stage */
 #menu .stage { position: absolute; left: calc(var(--edge) + var(--side)); width: calc(44.2vw - var(--edge) - var(--side)); top: calc(var(--top) - 2vh); bottom: calc(var(--dock) + 1vh); min-width: 0; padding: 0; border: 0; background: none; box-shadow: none; color: #fff; animation: pSlideL .6s .1s var(--soft) both; }
@@ -42,7 +42,7 @@
 #menu .pod-plate .pico { height: clamp(26px, 6vh, 42px); }
 #menu .pod-text { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
 #menu .pod-name { font-family: 'Lilita One', 'Fredoka', sans-serif; font-weight: 400; font-size: clamp(16px, 4vh, 28px); line-height: 1; letter-spacing: .4px; }
-#menu .pod-meta { font-size: clamp(10px, 2.2vh, 14px); font-weight: 700; line-height: 1; color: #ffe27a; }
+#menu .pod-meta { font-size: clamp(11.5px, 2.2vh, 14px); font-weight: 700; line-height: 1; color: #ffe27a; }
 #menu .pod-mast { display: flex; } #menu .pod-mast:empty { display: none; } #menu .pod-mast .mm { --s: clamp(26px, 6vh, 40px); }
 #menu .pod-say { position: absolute; z-index: 5; left: 64%; top: 8%; padding: 6px 15px 7px; border-radius: 16px; white-space: nowrap; pointer-events: none; background: #fff; color: #14233f; font-family: 'Lilita One', 'Fredoka', sans-serif; font-size: clamp(14px, 3vh, 20px); line-height: 1.1; box-shadow: 0 4px 0 rgba(8,16,32,.45); transform-origin: 10% 120%; animation: saySay 1.5s both; }
 .pod-say::after { content: ''; position: absolute; left: 14%; bottom: -8px; border: 9px solid transparent; border-bottom: 0; border-left: 0; border-top-color: #fff; }
@@ -59,10 +59,10 @@
 #menu .grp img { position: absolute; z-index: 0; filter: drop-shadow(0 5px 5px rgba(0,0,0,.45)); transition: transform .35s var(--spring); }
 #menu .grp-txt { position: absolute; z-index: 2; left: 8px; right: 10px; bottom: 6px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 #menu .grp-txt b { font-family: 'Lilita One', 'Fredoka', sans-serif; font-weight: 400; font-size: clamp(14px, 3.5vh, 24px); line-height: 1; letter-spacing: .4px; white-space: nowrap; -webkit-text-stroke: 4px #0f1526; paint-order: stroke fill; }
-#menu .grp-txt small { font-size: clamp(7.5px, min(1.05vw, 1.75vh), 12px); font-weight: 700; letter-spacing: .2px; white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+#menu .grp-txt small { font-size: clamp(11.5px, min(1.05vw, 1.75vh), 12px); font-weight: 700; letter-spacing: 0; line-height: 1.05; text-wrap: balance; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
 #menu .grp-quick { --i: 0; grid-column: 1 / -1; }
 #menu .grp-quick .grp-txt b { font-size: clamp(22px, 5.8vh, 42px); -webkit-text-stroke-width: 6px; }
-#menu .grp-quick .grp-txt small { font-size: clamp(10px, 2.2vh, 15px); }
+#menu .grp-quick .grp-txt small { font-size: clamp(11.5px, 2.2vh, 15px); }
 #menu .grp-quick .me, #menu .grp-quick .foe { height: 96%; bottom: -5%; }
 #menu .grp-quick .me { left: 4%; } #menu .grp-quick .foe { left: 42%; height: 88%; bottom: -2%; scale: -1 1; }
 #menu .grp-quick .vs { position: absolute; z-index: 1; left: 35%; top: 40%; translate: -50% -50%; rotate: -8deg; font-family: 'Lilita One', 'Fredoka', sans-serif; font-style: normal; font-size: clamp(30px, 9.5vh, 72px); line-height: 1; color: #ffd23a; -webkit-text-stroke: 8px #0f1526; paint-order: stroke fill; }
@@ -76,7 +76,7 @@
 .wk-tile { position: absolute; inset: 0; background: linear-gradient(160deg, var(--a), var(--b)); }
 #menu .wk-tile .wk-ball { left: 5%; top: 5%; width: auto; height: 74%; }
 #menu .week-tile:hover .wk-ball { animation: wkSpin .7s ease-in-out; }
-#menu .wk-tile em { position: absolute; z-index: 2; right: 7px; top: 7px; padding: 2px 8px; border-radius: 99px; background: rgba(8,20,35,.6); font-style: normal; font-weight: 700; font-size: clamp(10px, 2.2vh, 13px); line-height: 1.3; white-space: nowrap; }
+#menu .wk-tile em { position: absolute; z-index: 2; right: 7px; top: 7px; padding: 2px 8px; border-radius: 99px; background: rgba(8,20,35,.6); font-style: normal; font-weight: 700; font-size: clamp(11.5px, 2.2vh, 13px); line-height: 1.3; white-space: nowrap; }
 .wk-new { position: absolute; z-index: 3; left: 6px; top: 6px; padding: 2px 9px; border-radius: 99px; background: #ffcc2e; color: #14233f; font-size: 11px; font-weight: 700; rotate: -6deg; box-shadow: 0 2px 5px rgba(0,0,0,.35); }
 
 /* The modes behind a tile */
@@ -108,5 +108,5 @@
   #menu .lb span { font-size: clamp(8px, 1.66vw, 10px); letter-spacing: 0; }
   #menu .play-big { margin: 0; }
   #menu .play-big b { font-size: 4vw; }
-  #menu .play-big small { font-size: 1.55vw; }
+  #menu .play-big small { font-size: max(11.5px, 1.55vw); }
 }

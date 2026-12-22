@@ -31,10 +31,17 @@
 .hu-flash { position: absolute; inset: 0; z-index: 9; background: #fff; opacity: 0; pointer-events: none; }
 .hu.open .hu-flash { animation: coFlash .55s ease-out; }
 @keyframes huShake { from { transform: translate(-3px, 2px) rotate(-2deg) scale(1.03); } to { transform: translate(3px, -2px) rotate(2deg) scale(1.07); } }
-@keyframes huTurn { from { transform: perspective(900px) rotateY(0) scale(1.05); } 55% { transform: perspective(900px) rotateY(540deg) scale(1.18); } to { transform: perspective(900px) rotateY(720deg); } }
+/* Every time the card is edge-on it jumps half a turn, so its writing is never seen mirrored */
+@keyframes huTurn {
+  0% { transform: perspective(900px) rotateY(0) scale(1.05); animation-timing-function: ease-in; }
+  20% { transform: perspective(900px) rotateY(90deg) scale(1.12); animation-timing-function: step-end; }
+  20.1% { transform: perspective(900px) rotateY(-90deg) scale(1.12); animation-timing-function: linear; }
+  45% { transform: perspective(900px) rotateY(90deg) scale(1.18); animation-timing-function: step-end; }
+  45.1% { transform: perspective(900px) rotateY(-90deg) scale(1.18); animation-timing-function: ease-out; }
+  100% { transform: perspective(900px) rotateY(0); } }
 @keyframes huRow { from { transform: translateX(40px); opacity: 0; } }
 .still {
   .hu-rays, .hu.charge .hu-card > .hc, .hu.open .hu-flash { animation: none; }
   .hu.turn .hu-card > .hc { animation: huCalm .6s ease-out both; }
 }
-@keyframes huCalm { from { transform: perspective(900px) rotateY(-180deg); } }
+@keyframes huCalm { from { transform: perspective(900px) rotateY(-90deg); } }

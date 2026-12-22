@@ -19,6 +19,15 @@
 
 .mk-shelf { position: absolute; inset: var(--top) 0 var(--foot); z-index: 1; display: flex; gap: clamp(18px, 3vw, 44px); overflow: auto hidden; overscroll-behavior: contain; scrollbar-width: none; padding: 0 var(--edge); touch-action: pan-x; }
 .mk-shelf::-webkit-scrollbar { display: none; }
+/* More to see on this side */
+.mk-wrap .mk-go { position: absolute; z-index: 3; top: calc(var(--top) + (100% - var(--top) - var(--foot)) / 2); width: clamp(38px, 10.4vh, 60px); height: clamp(48px, 14vh, 84px); margin-top: calc(clamp(48px, 14vh, 84px) / -2); padding: 0; min-width: 0; border-radius: 16px; border: 3px solid #14233f !important; background: linear-gradient(#ffe27a, #ffb21e) !important; box-shadow: inset 0 3px 0 rgba(255,255,255,.55), 0 4px 0 #14233f !important; color: #14233f; font-size: clamp(17px, 5vh, 30px); line-height: 1; opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s; }
+.mk-wrap .mk-go.on { opacity: 1; visibility: visible; }
+.mk-go.left { left: max(8px, env(safe-area-inset-left)); }
+.mk-go.right { right: max(8px, env(safe-area-inset-right)); }
+.mk-go.left::before { content: '◀'; }
+.mk-go.right::before { content: '▶'; }
+.mk-go.right.on { animation: mkMore 1.4s ease-in-out infinite; }
+@keyframes mkMore { 50% { translate: 5px 0; } }
 .mk-shelf section { position: relative; flex: none; display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; }
 .mk-shelf section:last-child { padding-right: var(--edge); }
 .mk-shelf h3 { padding: 5px 18px 4px; border-radius: 99px; background: rgba(12,22,70,.62); border: 2px solid rgba(255,255,255,.3); font-size: clamp(14px, 4.2vh, 25px); line-height: 1.1; white-space: nowrap; }

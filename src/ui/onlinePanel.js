@@ -4,6 +4,8 @@ import { L, blobName } from '../core/i18n.js';
 
 // The Android app (android/) has no web address of its own to share.
 const IN_APP = location.hostname === 'blobvolley.app.local';
+// Inside CrazyGames the address is the game's own frame, not a page a friend could open: only the code is shared.
+const CODE_ONLY = import.meta.env?.MODE === 'crazygames';
 
 // Online 1v1: open a room and send the code (or link) to a friend, or type a friend's code.
 // onStart(link) runs once both are connected. code: join this room right away (invite link).
@@ -67,7 +69,7 @@ export function showOnline(parent, { profile, setup, portrait, sound, onStart, c
         <div class="on-code">${room}</div>
         <div class="on-btns">
           <button class="claim" data-copy="code">${L('KODU KOPYALA', 'COPY CODE')}</button>
-          <button class="claim" data-copy="link">${L('LİNKİ KOPYALA', 'COPY LINK')}</button>
+          ${CODE_ONLY ? '' : `<button class="claim" data-copy="link">${L('LİNKİ KOPYALA', 'COPY LINK')}</button>`}
         </div>
         <p class="on-wait"><i class="spin"></i>${L('Arkadaşın bekleniyor, bu pencere açık kalsın…', 'Waiting for your friend, keep this window open…')}</p>`;
       return;

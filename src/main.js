@@ -44,6 +44,21 @@ const deferred = new Set([
 ]);
 for (const name of critical) deferred.delete(name);
 
+// The browser does not let us save (profile.js): a small note, once.
+addEventListener('blob-unsaved', () => {
+  const note = document.createElement('div');
+  note.className = 'unsaved-note';
+  note.textContent = L('⚠️ İlerlemen kaydedilemiyor. Tarayıcında site verilerine izin ver.', '⚠️ Your progress cannot be saved. Allow site data in your browser.');
+  const show = () => {
+    if (document.getElementById('loader')) { setTimeout(show, 500); return; }
+    document.body.append(note);
+    setTimeout(() => note.remove(), 8000);
+  };
+  show();
+}, { once: true });
+
+document.querySelector('#rotate span').textContent = L('Telefonunu yan çevir', 'Turn your phone sideways');
+
 const loaderEl = document.getElementById('loader');
 const loadBar = loaderEl?.querySelector('.load-bar i');
 const loadMsg = loaderEl?.querySelector('.load-msg');

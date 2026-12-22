@@ -1,3 +1,4 @@
+import { CONFIG } from '../config/config.js';
 import { coinSvg, chestSvg, questSvg } from './icons.js';
 import { L, questTitle, chestName } from '../core/i18n.js';
 
@@ -45,7 +46,7 @@ export function showQuests(parent, profile, sound) {
       ${list.map((q) => {
         const frac = Math.min(1, q.have / q.goal);
         const rewardBadge = q.reward.chest
-          ? `${chestSvg(q.reward.chest, 24)} ${chestName(q.reward.chest, q.reward.chest.toUpperCase())}`
+          ? `${chestSvg(q.reward.chest, 24)} ${chestName(q.reward.chest, CONFIG.chests[q.reward.chest].name)}`
           : `${q.reward.coins} ${coinSvg(16)}`;
         const btn = q.claimed
           ? `<b class="ach-done">✔ ${L('TAMAM', 'DONE')}</b>`

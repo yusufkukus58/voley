@@ -335,3 +335,28 @@ for (const touch of [false, true]) test('guided movement, dig and jump reach a l
   assert.equal(g.match.winScore, 3);
   tut.stop();
 });
+
+test('the language of the site is used until the player picks one by hand', async () => {
+  const keep = {};
+  globalThis.localStorage = { getItem: (k) => keep[k] ?? null, setItem: (k, v) => { keep[k] = String(v); } };
+  try {
+    const { followSite, LANG } = await import('../src/core/i18n.js');
+    const other = LANG === 'tr' ? 'en-US' : 'tr-TR';
+    assert.equal(followSite(undefined), false);
+    assert.equal(followSite(LANG === 'tr' ? 'tr-TR' : 'de-DE'), false); // already on screen
+    assert.equal(followSite(other), true);
+    const platform = new Platform();
+    let restarts = 0;
+    platform.restart = () => { restarts++; };
+    const game = { settings: {}, loadingStart() {} };
+    await platform.attach({ init: async () => {}, game, user: { systemInfo: { locale: other } } });
+    assert.equal(restarts, 1);
+    const late = new Platform(); // the game is open already: no restart
+    late.restart = () => { restarts++; };
+    late.loaded = true;
+    await late.attach({ init: async () => {}, game, user: { systemInfo: { locale: other } } });
+    assert.equal(restarts, 1);
+    keep.blobVolleyLang = LANG;
+    assert.equal(followSite(other), false);
+  } finally { delete globalThis.localStorage; }
+});

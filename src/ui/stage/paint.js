@@ -98,17 +98,25 @@ function glowOf(g, x, y, r, ...stops) {
   stops.forEach(([o, c]) => f.addColorStop(o, c));
   return f;
 }
-function write(g, text, x, y, { size, font = SHOW, weight = 400, fill = '#fff', line = 0, ink = INK, align = 'left', space = 0 }) {
+function write(g, text, x, y, { size, font = SHOW, weight = 400, fill = '#fff', line = 0, ink = INK, align = 'left', space = 0, max = 0 }) {
   g.font = `${weight} ${size}px ${font}`;
   g.textAlign = align;
   g.textBaseline = 'alphabetic';
   g.lineJoin = 'round';
   if ('letterSpacing' in g) g.letterSpacing = `${space}px`;
   const base = y + size * 0.355; // y is the middle of the capitals
+  const tall = max ? g.measureText(text).width : 0;
+  if (tall > max) { // too long: narrower letters, same height
+    g.save();
+    g.translate(x, 0);
+    g.scale(max / tall, 1);
+    g.translate(-x, 0);
+  }
   if (line) { g.lineWidth = line; g.strokeStyle = ink; g.strokeText(text, x, base); }
   g.fillStyle = fill;
   g.fillText(text, x, base);
   const w = g.measureText(text).width;
+  if (tall > max) g.restore();
   if ('letterSpacing' in g) g.letterSpacing = '0px';
   return w;
 }
@@ -120,7 +128,8 @@ const noShadow = (g) => shadow(g, 'transparent', 0);
 // pictures side by side: card, hero, writing. The hero can so move in front of its card.
 export const CARD = { w: 100, h: 128, pad: 12, cellW: 124, cellH: 152 };
 
-export function paintCard(blob, { portrait, level, locked, have, need }, px) {
+// least: the smallest writing allowed, in card units (a card is 100 wide), so small screens stay readable.
+export function paintCard(blob, { portrait, level, locked, have, need, least = 0 }, px) {
   const k = px / CARD.cellW;
   const c = sheet(px * 3, CARD.cellH * k);
   const cell = c.width / 3;
@@ -207,8 +216,8 @@ export function paintCard(blob, { portrait, level, locked, have, need }, px) {
   cellAt(2);
   const name = blobName(blob);
   const long = name.length > 8;
-  const size = long ? 12 : 15;
-  write(g, name, 50, locked ? 103.9 : (long ? 85.5 : 84) + 2.4 + size / 2, { size, line: 3.4, align: 'center', fill: locked ? '#cfd9e8' : '#fff', space: 0.2 * k });
+  const size = Math.max(long ? 12 : 15, least);
+  write(g, name, 50, locked ? 103.9 : 101.4 - size / 2 - (long && !least ? 7.5 - 6 : 0), { size, line: 3.4, align: 'center', fill: locked ? '#cfd9e8' : '#fff', space: 0.2 * k, max: 90 });
   if (!locked && need !== undefined) {
     g.fillStyle = INK;
     box(g, 11.7, 101.7, 76.6, 15.6, 7.8);
@@ -228,7 +237,7 @@ export function paintCard(blob, { portrait, level, locked, have, need }, px) {
     g.fillStyle = fade(g, 0, 104.4, 0, 114.6, [0, 'rgba(255,255,255,.55)'], [0.48, 'rgba(255,255,255,0)']);
     g.fillRect(14.4, 104.4, 71.2 * part, 10.2);
     g.restore();
-    write(g, need === null ? L('SON SV', 'MAX') : `${have}/${need}`, 50, 109.6, { size: 9.6, font: TEXT, weight: 700, line: 2.2, align: 'center' });
+    write(g, need === null ? L('SON SV', 'MAX') : `${have}/${need}`, 50, 109.6, { size: Math.max(9.6, least), font: TEXT, weight: 700, line: 2.2, align: 'center' });
   }
   const stone = got(bare(GEMS[blob.rarity] ?? GEMS.common));
   if (stone) g.drawImage(stone, 35, 118, 30, 15);
@@ -245,20 +254,21 @@ export function paintCard(blob, { portrait, level, locked, have, need }, px) {
   plate(2);
   g.fill();
   if (locked) write(g, '🔒', 10.5, 11.5, { size: 12, align: 'center' });
-  else write(g, String(level), 10.5, 11.5, { size: 18, line: 3.4, align: 'center' });
+  else write(g, String(level), 10.5, 11.5, { size: Math.max(18, least), line: 3.4, align: 'center' });
   const pw = short(powerOf(blob, level));
-  g.font = `400 11px ${SHOW}`;
+  const ps = Math.max(11, least), pk = ps / 11; // the whole pill grows with its number
+  g.font = `400 ${ps}px ${SHOW}`;
   const tw = g.measureText(pw).width;
-  const wide = tw + 14;
+  const wide = tw + 14 * pk;
   g.fillStyle = INK;
-  box(g, 100 - wide, 2, wide, 13.8, 6.9);
+  box(g, 100 - wide, 2, wide, 13.8 * pk, 6.9 * pk);
   g.fill();
   g.strokeStyle = 'rgba(255,255,255,.28)';
   g.lineWidth = 1;
-  box(g, 100.5 - wide, 2.5, wide - 1, 12.8, 6.4);
+  box(g, 100.5 - wide, 2.5, wide - 1, 13.8 * pk - 1, 6.9 * pk - 0.5);
   g.stroke();
-  bolt(g, 100 - wide + 2.6, 4.4, 7, 9);
-  write(g, pw, 100 - wide + 10.6, 9.1, { size: 11, fill: '#ffe27a' });
+  bolt(g, 100 - wide + 2.6 * pk, 2 + 2.4 * pk, 7 * pk, 9 * pk);
+  write(g, pw, 100 - wide + 10.6 * pk, 2 + 7.1 * pk, { size: ps, fill: '#ffe27a' });
   return c;
 }
 
@@ -287,14 +297,14 @@ export function planInfo(blobs, w, vw, vh) {
   const g = sheet(1, 1).getContext('2d');
   const p = { w, u, vw, gap: clamp(3, u, 9), title: vh > 390 };
   p.nameH = clamp(22, 7.4 * u, 50);
-  p.titleSize = clamp(9, 2.3 * u, 14);
-  p.row = clamp(10.5, 2.8 * u, 17);
+  p.titleSize = clamp(11, 2.3 * u, 14);
+  p.row = clamp(11.5, 2.8 * u, 17);
   p.padX = clamp(8, 2 * u, 16);
   p.padY = clamp(6, 1.8 * u, 14);
   p.rowGap = clamp(4, 1.2 * u, 10);
   p.barH = clamp(7, 1.9 * u, 13);
   p.superSize = clamp(12, 3.1 * u, 19);
-  p.descSize = clamp(9.5, 2.35 * u, 14);
+  p.descSize = clamp(11, 2.35 * u, 14);
   p.round = clamp(9, 2 * u, 14);
   g.font = `600 ${p.descSize}px ${TEXT}`;
   p.lines = Math.max(...blobs.map((b) => wrap(g, superDesc(b.super, superOf(b).desc), w - 24).length));

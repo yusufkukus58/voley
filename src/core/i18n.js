@@ -1,11 +1,14 @@
 // Lightweight bilingual TR / EN switch.
-const KEY = 'blobVolleyLang';
+const KEY = 'blobVolleyLang'; // chosen by hand in the settings
+const SITE_KEY = 'blobVolleySiteLang'; // the language of the site the game runs on
 export const DEFAULT_LANG = /^tr(-|$)/i.test(globalThis.navigator?.language || 'tr') ? 'tr' : 'en';
 
 export let LANG = (() => {
   try {
-    const saved = localStorage.getItem(KEY);
-    if (saved === 'tr' || saved === 'en') return saved;
+    for (const key of [KEY, SITE_KEY]) {
+      const saved = localStorage.getItem(key);
+      if (saved === 'tr' || saved === 'en') return saved;
+    }
   } catch { /* ignore storage errors */ }
   return DEFAULT_LANG;
 })();
@@ -16,6 +19,18 @@ export const L = (trText, enText) => (LANG === 'tr' ? trText : enText);
 export function setLang(lang) {
   LANG = lang === 'en' ? 'en' : 'tr';
   try { localStorage.setItem(KEY, LANG); } catch { /* ignore */ }
+}
+
+// The site's own language (CrazyGames' locale), as long as the player chose none by hand. Anything but Turkish gets English.
+// True: another language than the one on screen, and it is kept, so a reload shows it.
+export function followSite(locale) {
+  if (typeof locale !== 'string' || !locale) return false;
+  const lang = /^tr(-|_|$)/i.test(locale) ? 'tr' : 'en';
+  try {
+    if (localStorage.getItem(KEY)) return false;
+    localStorage.setItem(SITE_KEY, lang);
+    return lang !== LANG && localStorage.getItem(SITE_KEY) === lang;
+  } catch { return false; }
 }
 
 // Translated maps for static config entries (rarities, arenas, heroes, supers, chests, quests, leagues, achievements, road).

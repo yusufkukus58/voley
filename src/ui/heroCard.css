@@ -98,3 +98,18 @@
   #menu .card.hcard .up-dot { right: -3px; width: 15px; height: 15px; font-size: 8px; border-width: 1.5px; }
   .hc-rim { border-width: 28px; border-image-width: 28px; }
 }
+
+/* Two players: the writing on the small cards never gets smaller than 11 px */
+#menu .two .card.hcard .hc-pw { font-size: max(11cqw, 11px); }
+#menu .two .card.hcard .hc-name.long { font-size: max(12cqw, 11px); letter-spacing: -.4px; }
+#menu .two .card.hcard .hc-bar span { font-size: max(9.6cqw, 11px); }
+@media (max-width: 1100px), (max-height: 560px) { /* no room for it: the two big cards show name and power */
+  #menu .two .card.hcard :is(.hc-name, .hc-pw, .hc-bar span) { display: none; }
+  #menu .two .card.hcard .hc:not(.locked) .hc-lv { font-size: max(18cqw, 11.5px); }
+  #menu .two .arena.locked span { display: none; }
+}
+@media (max-height: 640px) { /* the PLAY button must stay on the screen */
+  #menu .two :is(.pick-title, .hero-title, .hero-super-desc, .hero-rar, .hero-mast small) { display: none; }
+  #menu .two .hero canvas { max-height: 17vh; }
+  #menu .two .card.hcard { width: clamp(40px, min(6.8vw, 12vh), 76px); }
+}

@@ -63,13 +63,13 @@
   #menu .season-btn { margin-left: 8px; }
   .sn-pill { height: 32px; padding: 0 8px 0 3px; gap: 5px; border-width: 2px; border-radius: 11px; }
   .sn-ico { font-size: 17px; } .sn-ico .pico { height: 24px; }
-  #menu .sn-pill-txt b { font-size: 11px; } .sn-mini { height: 6px; min-width: 70px; } .sn-pill em { font-size: 11px; padding: 0 6px; }
-  #menu .season-btn u { font-size: 10px; min-width: 18px; padding: 1px 4px; }
+  #menu .sn-pill-txt b { font-size: 11px; } .sn-mini { height: 6px; min-width: 70px; } .sn-pill em { font-size: 13px; padding: 0 6px; }
+  #menu .season-btn u { font-size: 13px; min-width: 18px; padding: 1px 4px; }
   .season-panel .panel-body { gap: 6px; }
-  .sn-star > img { width: 54px; height: 54px; } .sn-star small { font-size: 10px; } .sn-star b { font-size: 15px; }
+  .sn-star > img { width: 54px; height: 54px; } .sn-star small { font-size: 11.5px; } .sn-star b { font-size: 15px; }
   .sn-left { font-size: 11px; padding: 2px 10px; } .sn-next { font-size: 11.5px; } .sn-points { font-size: 20px; }
   .sn-road { --w: 90px; } .sn-scroll { margin: 0 -12px; padding: 10px 12px 6px; }
-  .sn-box { height: 78px; gap: 3px; border-radius: 13px; } .sn-box > img, .sn-box > svg { width: 34px; height: 34px; } .sn-step.big .sn-box > img { width: 46px; height: 46px; } .sn-box > span { font-size: 11px; }
+  .sn-box { height: 78px; gap: 3px; border-radius: 13px; } .sn-box > img, .sn-box > svg { width: 34px; height: 34px; } .sn-step.big .sn-box > img { width: 46px; height: 46px; } .sn-box > span { font-size: 11.5px; }
   .sn-cards { width: 30px; height: 37px; } .sn-cards img { width: 26px; height: 26px; }
   .panel .sn-step { gap: 6px; } .sn-step > b { width: 27px; height: 27px; font-size: 12.5px; border-width: 2px; } .sn-line { bottom: 7px; height: 13px; border-width: 2px; }
   .sn-foot { font-size: 11px; min-height: 0; } .sn-foot .claim { padding: 5px 14px; font-size: 13px; }

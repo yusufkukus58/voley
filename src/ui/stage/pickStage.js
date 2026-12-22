@@ -92,7 +92,7 @@ export class PickStage {
   }
 
   load() {
-    this.loading ??= loadPictures(BLOBS, this.portraits).then(() => { this.loaded = true; this.queueStrip(); });
+    this.loading ??= loadPictures(BLOBS, this.portraits).then(() => { this.loaded = true; this.forget(); this.queueStrip(); });
     if (this.loaded) this.queueStrip();
   }
 
@@ -101,6 +101,7 @@ export class PickStage {
 
   // One picture of all cards, sharp enough for the big card too: showing another hero paints no card.
   queueStrip() {
+    const least = this.cardW < 100 ? Math.min(21, 1120 / this.cardW) : 0; // writing of about 11 px at least
     const big = innerWidth >= 960 && innerHeight >= 600 ? Math.min(innerWidth * 0.14, innerHeight * 0.22, 190) : clamp(innerHeight * 0.25, 84, 190);
     const px = Math.min(300, Math.ceil((Math.max(this.cardW * 1.1, big) * CARD.cellW * this.sharp) / 100));
     if (this.sheetPx !== px) { // another screen size: a new common picture
@@ -116,7 +117,7 @@ export class PickStage {
     BLOBS.forEach((b, i) => {
       const d = this.data[b.id];
       if (!d) return;
-      const key = `${px}|${d.level}|${d.locked}|${d.have}|${d.need}|${this.portraits[b.id]?.length}`;
+      const key = `${px}|${least}|${d.level}|${d.locked}|${d.have}|${d.need}|${this.portraits[b.id]?.length}`;
       const c = (this.small[b.id] ??= { scale: 1 });
       if (c.key === key) return;
       c.key = key;
@@ -125,7 +126,7 @@ export class PickStage {
         if (c.key !== key) return;
         const x = (i % COLS) * px * 3, y = Math.floor(i / COLS) * this.sheetH, g = this.sheet.getContext('2d');
         g.clearRect(x, y, px * 3, this.sheetH);
-        g.drawImage(paintCard(b, { ...d, portrait: this.portraits[b.id] }, px), x, y, px * 3, this.sheetH);
+        g.drawImage(paintCard(b, { ...d, least, portrait: this.portraits[b.id] }, px), x, y, px * 3, this.sheetH);
         c.painted = true;
       });
     });
@@ -154,7 +155,15 @@ export class PickStage {
   // A portrait that came later
   async portrait(id, src) {
     await loadPicture(src);
-    if (this.loaded) { this.kept.clear(); this.queueStrip(); }
+    if (this.loaded) this.queueStrip(); // only the cards show portraits
+  }
+
+  // What got painted before its pictures were there is painted again; the old ones leave the graphics memory.
+  forget() {
+    if (!this.kept.size) return;
+    for (const tex of this.kept.values()) (tex.tex ?? tex).dispose();
+    this.kept.clear();
+    this.places = null; // measured and shown again with the next frame
   }
 
   // Painted once, kept for the last ones used.

@@ -27,7 +27,7 @@ export function showMiniGames(parent, profile, sound, onStart) {
         <div class="wheel-box">
           <div class="wheel-stage">
             <div class="wheel-ptr">▼</div>
-            <canvas width="260" height="260"></canvas>
+            <canvas width="520" height="520"></canvas>
           </div>
           <div class="wheel-msg">${L('Altın, Kart ve Sandık için çarkı çevir!', 'Spin for Coins, Cards & Chests!')}</div>
           <button class="claim wheel-btn"></button>
@@ -51,6 +51,7 @@ export function showMiniGames(parent, profile, sound, onStart) {
   let angle = 0;
   const canvas = wrap.querySelector('canvas');
   const ctx = canvas.getContext('2d');
+  ctx.scale(2, 2); // drawn at twice the size: sharp on phones
   const spinBtn = wrap.querySelector('.wheel-btn');
   const msgEl = wrap.querySelector('.wheel-msg');
   const balEl = wrap.querySelector('.bal');
@@ -84,11 +85,11 @@ export function showMiniGames(parent, profile, sound, onStart) {
       ctx.rotate(a0 + arc / 2);
       ctx.textAlign = 'right';
       ctx.fillStyle = '#ffffff';
-      ctx.font = '900 14px system-ui, sans-serif';
+      ctx.font = '700 17px Fredoka, system-ui, sans-serif';
       ctx.fillText(s.label, r - 14, 2);
-      ctx.font = '800 9px system-ui, sans-serif';
+      ctx.font = '700 13px Fredoka, system-ui, sans-serif';
       ctx.fillStyle = '#fef08a';
-      ctx.fillText(s.sub, r - 14, 14);
+      ctx.fillText(s.sub, r - 14, 16);
       ctx.restore();
     });
     // Outer gold rim + center hub
