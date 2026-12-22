@@ -1,4 +1,5 @@
-// Languages. The game starts in English; the player picks another one in the settings.
+// Languages. The game starts in English, on CrazyGames in the player's language (their rule, see followSite).
+// What the player picks in the settings always wins.
 // Every text stands in the code in Turkish and English: L(turkish, english). The other languages are found
 // by the English text in src/lang/<code>.js; what is missing there shows in English.
 import es from '../lang/es.js';
@@ -6,15 +7,18 @@ import pt from '../lang/pt.js';
 import de from '../lang/de.js';
 import fr from '../lang/fr.js';
 
-const KEY = 'blobVolleyLang';
+const KEY = 'blobVolleyLang'; // picked in the settings
+const SITE_KEY = 'blobVolleySiteLang'; // told by the site
 export const DEFAULT_LANG = 'en';
 export const LANGS = { en: 'English', tr: 'Türkçe', es: 'Español', pt: 'Português', de: 'Deutsch', fr: 'Français' };
 const WORDS = { es, pt, de, fr };
 
 export let LANG = (() => {
   try {
-    const saved = localStorage.getItem(KEY);
-    if (Object.hasOwn(LANGS, saved)) return saved;
+    for (const key of [KEY, SITE_KEY]) {
+      const saved = localStorage.getItem(key);
+      if (Object.hasOwn(LANGS, saved)) return saved;
+    }
   } catch { /* ignore storage errors */ }
   return DEFAULT_LANG;
 })();
@@ -58,6 +62,19 @@ export function T(en) {
 
 // For checks: what was asked for and has no translation.
 export const missing = () => (WORDS[LANG] ? [...known].filter(([en, to]) => en === to && !Object.hasOwn(WORDS[LANG], en)).map(([en]) => en) : []);
+
+// The player's language as the site tells it ("pt-BR"); one we do not have gets English.
+// True: another language than the one on screen, and it is kept, so a reload shows it.
+export function followSite(locale) {
+  if (typeof locale !== 'string' || !locale) return false;
+  const code = locale.toLowerCase().split(/[-_]/)[0];
+  const lang = Object.hasOwn(LANGS, code) ? code : DEFAULT_LANG;
+  try {
+    if (Object.hasOwn(LANGS, localStorage.getItem(KEY))) return false;
+    localStorage.setItem(SITE_KEY, lang);
+    return lang !== LANG && localStorage.getItem(SITE_KEY) === lang;
+  } catch { return false; }
+}
 
 export const isTr = () => LANG === 'tr';
 export const L = (trText, enText) => (LANG === 'tr' ? trText : T(enText));

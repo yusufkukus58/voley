@@ -14,7 +14,7 @@ Kutulara aşağıdaki İngilizce yazılar girecek.
 
 **Devices:** Desktop, mobile, tablet
 
-**Languages:** English (default), Turkish, Spanish, Portuguese (Brazil), German, French
+**Languages:** English (fallback), Turkish, Spanish, Portuguese (Brazil), German, French. The game follows the SDK locale.
 
 ## Short description
 

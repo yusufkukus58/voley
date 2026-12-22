@@ -358,3 +358,28 @@ test('the game starts in English and every language has every text', async () =>
   assert.equal(L('OYNA', 'PLAY'), 'OYNA');
   setLang('en');
 });
+
+test('on CrazyGames the game opens in the language of the player until they pick one', async () => {
+  const keep = {};
+  globalThis.localStorage = { getItem: (k) => keep[k] ?? null, setItem: (k, v) => { keep[k] = String(v); } };
+  try {
+    const { followSite, LANG } = await import('../src/core/i18n.js');
+    assert.equal(LANG, 'en');
+    for (const [locale, restart, lang] of [[undefined, false, undefined], ['ja-JP', false, 'en'], ['en-US', false, 'en'],
+      ['pt-BR', true, 'pt'], ['de', true, 'de'], ['es_MX', true, 'es'], ['tr-TR', true, 'tr']]) {
+      assert.equal(followSite(locale), restart, locale);
+      assert.equal(keep.blobVolleySiteLang, lang);
+    }
+    let restarts = 0;
+    const sdk = { init: async () => {}, game: { settings: {}, loadingStart() {} }, user: { systemInfo: { locale: 'fr-FR' } } };
+    for (const loaded of [false, true]) { // a game that is open already does not start again
+      const platform = new Platform();
+      platform.restart = () => { restarts++; };
+      platform.loaded = loaded;
+      await platform.attach(sdk);
+    }
+    assert.equal(restarts, 1);
+    keep.blobVolleyLang = 'en'; // picked by hand
+    assert.equal(followSite('fr-FR'), false);
+  } finally { delete globalThis.localStorage; }
+});

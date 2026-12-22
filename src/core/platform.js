@@ -1,3 +1,5 @@
+import { followSite } from './i18n.js';
+
 // Keep the game playable when the platform is slow or unavailable.
 export class Platform {
   playing = false;
@@ -6,6 +8,8 @@ export class Platform {
   async attach(sdk) {
     await sdk.init();
     this.game = sdk.game;
+    // Only while the loading screen is up: texts are made once, so another language needs a fresh start.
+    if (followSite(sdk.user?.systemInfo?.locale) && !this.loaded) { this.restart(); return; }
     this.emit('loadingStart');
     if (this.loaded) this.emit('loadingStop');
     if (this.playing) this.emit('gameplayStart');
@@ -16,6 +20,8 @@ export class Platform {
     settings(this.game.settings);
     this.game.addSettingsChangeListener?.(settings);
   }
+
+  restart() { location.reload(); }
 
   emit(name) {
     try {
