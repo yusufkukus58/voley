@@ -6,6 +6,7 @@ import { setRim } from './look.js';
 import { createGlow } from './glow.js';
 import { createQuality, PHONE } from './quality.js';
 import { createStill } from './still.js';
+import { sharp } from './sharpTest.js';
 
 // Hidden things (props of the other arenas, unused effects) need no positions: three.js would
 // work them all out again every frame.
@@ -18,7 +19,7 @@ const cam = CONFIG.camera;
 
 // Renderer, scene, side-view camera, lights, screen shake and auto quality.
 export function createView(container) {
-  const renderer = new THREE.WebGLRenderer({ antialias: !PHONE, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: sharp ? sharp.smooth : !PHONE, powerPreference: 'high-performance' });
   renderer.debug.checkShaderErrors = import.meta.env.DEV; // asking for errors makes the page wait
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, PHONE ? 1 : 2));
   renderer.shadowMap.enabled = true;
@@ -102,7 +103,7 @@ export function createView(container) {
   const perf = createQuality(renderer, (level) => {
     sun.castShadow = level < 2;
     const dpr = window.devicePixelRatio;
-    renderer.setPixelRatio([Math.min(dpr, 2), Math.min(dpr, PHONE ? 1.5 : 2), Math.min(dpr, PHONE ? 1 : CONFIG.quality.midPixelRatio), CONFIG.quality.lowPixelRatio][level]);
+    renderer.setPixelRatio([Math.min(dpr, 2), Math.min(dpr, PHONE ? 1.5 : 2), Math.min(dpr, sharp?.ratio ?? (PHONE ? 1 : CONFIG.quality.midPixelRatio)), CONFIG.quality.lowPixelRatio][level]);
     still.stale();
   });
   return {
@@ -211,7 +212,7 @@ export function createView(container) {
       if (flat && !still.ready) {
         camera.position.copy(base);
         camera.lookAt(0, lookY, 0);
-        still.take(size.w, size.h, base.z, Math.min(window.devicePixelRatio, PHONE ? 1 : CONFIG.quality.midPixelRatio));
+        still.take(size.w, size.h, base.z, Math.min(window.devicePixelRatio, sharp?.ratio ?? (PHONE ? 1 : CONFIG.quality.midPixelRatio)));
       }
       focus.hold -= dt;
       focus.k += ((focus.hold > 0 ? 1 : 0) - focus.k) * Math.min(1, (focus.hold > 0 ? 13 : 5) * dt);

@@ -7,3 +7,5 @@ android/out/
 *.zip
 !BlobVolley-CrazyGames.zip
 *.exe
+sunucu/.wrangler/
+sunucu/.dev.vars

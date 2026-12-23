@@ -23,7 +23,7 @@ const STEPS = PHONE ? [1.5, 1.25, 1] : [2]; // (a match is drawn with 1)
 let step = 0;
 
 // A screen that hides the menu lies on top (on a phone any panel): the hero behind it takes a break.
-const HIDES = `body > :is(.mk-wrap, .co, .ce, .sc${PHONE ? ', .panel-wrap' : ''})`;
+const HIDES = `body > :is(.mk-wrap, .so, .co, .ce, .sc${PHONE ? ', .panel-wrap' : ''})`;
 
 // What a tapped hero does: (seconds since the tap, hero id) => pose, null when it is over.
 const REACTIONS = [

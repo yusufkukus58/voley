@@ -61,6 +61,7 @@ export function createTouchControls(input) {
   const pad = el('div', 'touch-pad right', document.body);
   const sup = el('button', 'touch-btn super hidden', pad);
   sup.textContent = L('SÜPER', 'SUPER');
+  sup.dataset.tap = L('BAS!', 'TAP!');
   sup.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
@@ -107,11 +108,17 @@ export function createTouchControls(input) {
   }
 
   let shown = 'jump';
+  let readyAt = 0; // since when the full bar has been waiting
   return {
     // ready: 'super' (full bar), 'mini' (half bar) or null.
     setSuper(ready) {
       sup.classList.toggle('hidden', !ready);
       sup.classList.toggle('mini', ready === 'mini');
+      // New players do not notice a full bar: rings go out from the button, and after a while it asks to be tapped.
+      if (ready !== 'super') readyAt = 0;
+      else readyAt ||= performance.now();
+      sup.classList.toggle('full', ready === 'super');
+      sup.classList.toggle('waits', !!readyAt && performance.now() - readyAt > 2500);
       const label = ready === 'mini' ? L('MİNİ', 'MINI') : L('SÜPER', 'SUPER');
       if (ready && sup.textContent !== label) sup.textContent = label;
     },

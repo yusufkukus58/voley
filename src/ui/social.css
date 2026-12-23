@@ -1,0 +1,79 @@
+/* SOCIAL: a whole screen (friends, add, invite). Opaque and still: nothing behind it is drawn, nothing is blurred. */
+.panel-wrap.so { --edge: max(clamp(10px, 1.6vw, 28px), env(safe-area-inset-left)); display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 0; color: #fff; backdrop-filter: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Cpath d='M0 20q15-14 30 0t30 0 30 0 30 0' fill='none' stroke='%23fff' stroke-opacity='.06' stroke-width='5'/%3E%3C/svg%3E"),
+    radial-gradient(90% 80% at 50% 0, #3fa9ef, transparent 75%), linear-gradient(180deg, #1f7fd0, #134a94 55%, #0d2f6b); }
+body:has(> .so) :is(#menu, #game) { visibility: hidden; }
+.so button { font-family: 'Lilita One', 'Fredoka', sans-serif; font-weight: 400; color: #fff; cursor: pointer; }
+.so-top { display: flex; align-items: flex-end; gap: 14px; padding: clamp(8px, 2.2vh, 18px) var(--edge) 0; background: linear-gradient(180deg, #0b2350, #11397a); border-bottom: 4px solid #ffb52e; }
+.so-top nav { flex: 1; display: flex; gap: clamp(6px, 1vw, 14px); min-width: 0; }
+.so-tab { position: relative; flex: 1 1 0; max-width: 330px; min-width: 0; height: clamp(46px, 12.6vh, 84px); display: flex; align-items: center; justify-content: center; gap: 9px; padding: 0 10px; border: 3px solid #0b1c3f; border-bottom: 0; border-radius: 16px 16px 0 0;
+  background: linear-gradient(180deg, #2f66ad, #1c4684); font-size: clamp(14px, 4.2vh, 25px); letter-spacing: .4px; opacity: .82; }
+.so-tab.on { height: clamp(52px, 14.4vh, 96px); opacity: 1; border-color: #ffb52e; background: linear-gradient(180deg, #ffd766, #f7941e); text-shadow: 0 2px 0 rgba(120,50,0,.55); }
+.so.new .so-tab { opacity: .5; }
+.so-tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.so-tab > img { height: 74%; width: auto; }
+.so-tab em { position: absolute; top: -7px; right: -5px; }
+.so-tab em { min-width: 22px; height: 22px; box-sizing: border-box; padding: 0 5px; border-radius: 8px; border: 2px solid #fff; background: #e0263f; font: 700 13px/18px 'Fredoka', sans-serif; text-align: center; } .so-tab em:empty { display: none; }
+.so-heads { display: flex; align-items: flex-end; height: 74%; } .so-heads img { height: 100%; width: auto; margin-left: -14px; } .so-heads img:first-child { margin-left: 0; }
+.so-heads.big { justify-content: center; height: clamp(70px, 24vh, 150px); } .so-heads.big img { height: 82%; margin-left: -10px; } .so-heads.big img:nth-child(2) { height: 100%; z-index: 1; }
+.so-plus { margin-left: -14px; align-self: flex-end; color: #7dff4f; font-size: 1.5em; line-height: 1; -webkit-text-stroke: 5px #0b1c3f; paint-order: stroke fill; }
+.panel-wrap.so .so-top .panel-x { position: static; flex: none; align-self: center; width: clamp(40px, 11vh, 62px); height: clamp(40px, 11vh, 62px); margin: 0 0 6px; }
+
+.so-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: clamp(44px, 12vh, 72px); padding: 4px var(--edge); background: rgba(7,24,62,.42); } .so.new .so-bar { display: none; }
+.so-me { display: flex; align-items: center; gap: 9px; min-width: 0; } .so-me .so-face { height: 38px; } .so-myname { font: 400 clamp(17px, 5vh, 25px) 'Lilita One', 'Fredoka', sans-serif; color: #ffd65c; }
+.so-code { padding: 2px 10px; border-radius: 9px; background: rgba(4,14,38,.55); font: 800 clamp(15px, 4.4vh, 21px) 'Fredoka', sans-serif; letter-spacing: 2px; user-select: text; -webkit-user-select: text; }
+.so-count { font-weight: 800; font-size: clamp(14px, 4vh, 19px); white-space: nowrap; } .so-count b { color: #8dff5c; }
+.so-lead { flex: 1; margin: 0; text-align: center; font: 400 clamp(15px, 4.6vh, 24px) 'Lilita One', 'Fredoka', sans-serif; letter-spacing: .3px; }
+.so input { box-sizing: border-box; min-width: 0; height: 40px; padding: 0 14px; border: 3px solid #0b1c3f; border-radius: 13px; background: #fff; color: #12305f; font: 800 18px 'Fredoka', sans-serif; user-select: text; -webkit-user-select: text; } .so input.nope { animation: shake .35s; }
+.so-me .so-name { width: 190px; } .so-search { flex: 1; display: flex; justify-content: center; gap: 9px; } .so-search input { width: min(430px, 60vw); border-radius: 99px; }
+
+.so-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 9px var(--edge) 16px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.45) transparent; }
+.so-title { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 0 7px; font: 400 clamp(17px, 5vh, 26px) 'Lilita One', 'Fredoka', sans-serif; color: #ffe08a; letter-spacing: 1px; }
+.so-row { max-width: 1100px; margin: 0 auto 7px; display: grid; grid-template-columns: 34px 48px minmax(0, 1fr) minmax(74px, 130px) minmax(172px, auto); align-items: center; gap: 10px; min-height: 52px; padding: 3px 9px 3px 4px; box-sizing: border-box;
+  border: 2px solid #0b1c3f; border-radius: 14px; background: linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,.17) 48%, rgba(255,255,255,.1) 49%), #2d6fb8; content-visibility: auto; contain-intrinsic-height: 56px; }
+.so-row.off { background: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.06)), #3a5478; } .so-row.off .so-face { opacity: .6; }
+.so-row.ask { border-color: #ffb52e; background: linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,.1)), #b8741c; }
+.so-no { text-align: center; font: 400 21px 'Lilita One', 'Fredoka', sans-serif; } .so-face { height: 46px; width: 48px; object-fit: contain; }
+.so-who { min-width: 0; } .so-who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 clamp(17px, 4.8vh, 22px)/1.15 'Lilita One', 'Fredoka', sans-serif; letter-spacing: .4px; }
+.so-who small { font-weight: 700; font-size: 12.5px; } .so-who small i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: #aab8cc; } .so-row.on small i { background: #7dff4f; } .so-row.busy small i { background: #ffb52e; }
+.so-cups { display: flex; align-items: center; gap: 6px; font: 400 18px 'Lilita One', 'Fredoka', sans-serif; } .so-cups img { height: 32px; width: auto; }
+.so-end { display: flex; align-items: center; justify-content: flex-end; gap: 7px; } .so-done { font-weight: 800; font-size: 14.5px; color: #c9ffb0; white-space: nowrap; }
+.so-btn { min-width: 0; padding: 8px 15px; border: 2px solid #0b1c3f; border-radius: 12px; background: linear-gradient(180deg, #a4ef5a, #58c62b 48%, #3fae1f 50%); box-shadow: 0 3px 0 #1f6a12; font-size: clamp(14px, 4vh, 17px); letter-spacing: .3px; white-space: nowrap; text-shadow: 0 1px 0 rgba(10,60,0,.6); }
+.so-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #1f6a12; } .so-btn:disabled { filter: grayscale(.9); opacity: .7; }
+.so-btn.mini { padding: 5px 10px; font-size: 14px; background: linear-gradient(180deg, #ffd766, #f7941e); box-shadow: 0 3px 0 #a55408; text-shadow: 0 1px 0 rgba(120,50,0,.6); }
+.so-btn.big { padding: 10px 34px; font-size: clamp(19px, 5.6vh, 28px); border-width: 3px; border-radius: 15px; }
+.so-btn.round { width: 42px; height: 42px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+.so-btn.x { width: 32px; height: 32px; padding: 0; font-size: 15px; background: rgba(6,20,52,.5); box-shadow: none; } .so-btn.x.sure { width: auto; padding: 0 9px; background: #d41f38; }
+.so-btn.link { padding: 3px 8px; border: 0; background: none; box-shadow: none; font: 700 12.5px 'Fredoka', sans-serif; text-decoration: underline; opacity: .8; } .so-btn.link.sure { color: #ffd0d6; opacity: 1; }
+.so-empty { margin: 3vh auto; text-align: center; font-weight: 800; font-size: 17px; line-height: 2; } .so-foot { margin: 8px 0 0; text-align: center; }
+.so-say { position: absolute; z-index: 3; left: 50%; bottom: 14px; translate: -50% 0; padding: 8px 22px; border-radius: 99px; border: 2px solid #ffb52e; background: #0b1c3f; font-weight: 800; font-size: 15px; white-space: nowrap; pointer-events: none; } .so-say[hidden] { display: none; }
+
+.so-hello { display: flex; flex-direction: column; align-items: center; gap: clamp(5px, 1.6vh, 14px); max-width: 640px; margin: 0 auto; text-align: center; } .so-hello h2 { margin: 0; font: 400 clamp(20px, 6.4vh, 34px) 'Lilita One', 'Fredoka', sans-serif; letter-spacing: .5px; } .so-hello small { font-weight: 700; font-size: 13px; line-height: 1.4; }
+.so-form { display: flex; align-items: center; justify-content: center; gap: 10px; } .so-form .so-name { width: 230px; height: 48px; text-align: center; font-size: 21px; } .so-form.small { font-weight: 800; font-size: 13.5px; } .so-form.small span { display: inline-flex; align-items: center; gap: 5px; } .so-form .so-host { width: 104px; height: 36px; padding: 0 6px; letter-spacing: 2px; text-align: center; text-transform: uppercase; }
+
+.so-road { max-width: 940px; margin: 0 auto; } .so-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.so-step { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 5px; min-height: clamp(94px, 27vh, 176px); padding: 7px 5px; box-sizing: border-box; border: 2px solid #0b1c3f; border-radius: 15px; background: linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,.08)), #3a56b8; }
+.so-step.ready { border-color: #ffe27a; background: linear-gradient(180deg, rgba(255,255,255,.4), rgba(255,255,255,.1)), #d98a1c; } .so-step.got { opacity: .6; }
+.so-prize { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; } .so-prize img { height: clamp(40px, 13vh, 84px); width: auto; } .so-prize b { font: 400 17px 'Lilita One', 'Fredoka', sans-serif; color: #ffe27a; } .so-prize b:empty { display: none; }
+.so-step .so-btn { padding: 3px 20px; }
+.so-low { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px clamp(16px, 3vw, 44px); } .so-low .so-btn.big { padding-inline: 24px; }
+.so-need { font: 400 clamp(13px, 3.8vh, 17px) 'Lilita One', 'Fredoka', sans-serif; }
+.so-line { height: 13px; margin: 8px 0 4px; border: 2px solid #0b1c3f; border-radius: 99px; background: #0a2352; overflow: hidden; } .so-line i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(180deg, #c6ff7a, #54c52a); }
+.so-sum { margin: 5px 0 8px; text-align: center; font-weight: 700; font-size: 14px; } .so-sum b { color: #ffe27a; } .so-invite { display: flex; align-items: center; justify-content: center; gap: 18px; font: 400 16px 'Lilita One', 'Fredoka', sans-serif; }
+@media (max-width: 640px) { .so-tab { flex-direction: column; gap: 0; font-size: 11.5px; } .so-tab > :is(img, .so-heads) { height: 48%; } .so-plus { display: none; } .so-row { grid-template-columns: 22px 40px minmax(0, 1fr) auto; } .so-row .so-cups { display: none; } .so-count { font-size: 12px; } .so-form, .so-invite { flex-wrap: wrap; } }
+
+/* The lobby's way in: two heroes side by side */
+#menu .lobby-side.four .lb { height: clamp(46px, 11.9vh, 88px); }
+#menu .lb.so-lb img { left: 34%; height: 74%; } #menu .lb.so-lb img + img { left: 68%; height: 66%; scale: -1 1; }
+
+/* A friend's call */
+.call-wrap { z-index: 70; } .call-panel { width: min(430px, 92vw); --p1: #7a5cf0; --p2: #2c1a72; --f1: #f1ebff; --f2: #a78bfa; text-align: center; }
+.call-panel img { display: block; margin: 0 auto; align-self: center; width: 92px; height: 92px; object-fit: contain; animation: pnHop 1.1s ease-in-out infinite; }
+.call-panel p { margin: 4px 0 12px; font-size: 18px; font-weight: 800; } .call-panel p b { color: #ffe27a; }
+.call-btns { display: flex; justify-content: center; gap: 14px; } .call-panel .call-btns .claim { padding: 10px 24px; font-size: 17px; }
+.call-panel .claim.no { --b1: #ff8a96; --b2: #d41f38; --b3: #7d1022; }
+#menu .grp-friends em, #menu .modes button em { position: absolute; z-index: 3; top: 6px; right: 8px; min-width: 24px; height: 24px; box-sizing: border-box; padding: 0 6px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, #ff5b6b, #d41f38); border: 2px solid #fff; color: #fff; font-style: normal; font-weight: 700; font-size: 13px; animation: pBeat 1.6s ease-in-out infinite; }
+#menu .grp-friends em:empty, #menu .modes button em:empty { display: none; }
+.q-low :is(.call-panel img, #menu .grp-friends em, #menu .modes button em) { animation: none; }
+.summary-card .actions button:disabled { opacity: .5; filter: grayscale(.6); pointer-events: none; }

@@ -93,6 +93,7 @@ export class Game {
       menu: () => this.menu.swap(() => this.openMenu()),
       map: () => this.menu.swap(() => { this.openMenu(); this.menu.openPanel('story'); }),
       week: () => this.menu.swap(() => { this.openMenu(); this.menu.openPanel('weekly'); }),
+      friend: (b) => this.online?.befriend(b),
       openChest: () => this.menu.openPanel('chests'),
       mute: () => this.toggleMute(),
       music: () => this.toggleMusic(),

@@ -1,4 +1,5 @@
 import { CONFIG } from '../config/config.js';
+import { sharp } from './sharpTest.js';
 
 // Picture quality. Steps: 0 everything · 1 no glow · 2 no shadows, fewer pixels, half the crowd ·
 // 3 few pixels, a quarter of the crowd, calm scenery. Two ways to it (settings panel):
@@ -34,7 +35,7 @@ function firstLevel() {
 
 // apply(level) changes the picture. Returns { level, track(dt), setMode(mode) }.
 export function createQuality(renderer, apply) {
-  const fixed = () => ({ high: 0, fast: LOWEST })[mode];
+  const fixed = () => (sharp ? 2 : { high: 0, fast: LOWEST }[mode]);
   let mode = qualityMode();
   let level = fixed() ?? firstLevel();
   let t = 0;
@@ -44,6 +45,7 @@ export function createQuality(renderer, apply) {
   let meter = null;
   let worst = 0, late = 0, resumed = false;
   let samples = 0, elapsed = 0, stalls = 0, measuringMenu = null;
+  let all = 0, allTime = 0; // the whole match, for the meter
   // The diagnostic APK and explicit web previews show a short rolling sample.
   if (import.meta.env?.MODE === 'deneme' || new URLSearchParams(location.search).has('fps')) {
     meter = document.createElement('div');
@@ -78,15 +80,21 @@ export function createQuality(renderer, apply) {
       if (menu !== measuringMenu) {
         measuringMenu = menu;
         worst = late = samples = elapsed = stalls = frames = t = slow = 0;
+        all = 0;
+        allTime = -3; // the first seconds are loading
       }
       if (meter) {
         samples++;
         worst = Math.max(worst, dt);
         elapsed += dt;
+        allTime += dt;
+        if (allTime > 0) all++;
         if (dt > 0.05) stalls++;
         if (elapsed >= 1) {
           const display = window.blobDisplayHz ? ' / ' + window.blobDisplayHz + 'Hz ' + (window.blobHardware ? 'HW' : 'SW') : '';
           meter.textContent = (menu ? 'UI ' : '') + Math.round(samples / elapsed) + ' FPS' + display + ' | max ' + Math.round(worst * 1000) + 'ms | JS ' + Math.round(work / samples) + 'ms | >50ms: ' + stalls + ' | Q' + level;
+          if (allTime > 1) meter.textContent += ' | ORT ' + (all / allTime).toFixed(1);
+          if (sharp) meter.textContent += ' | NET ' + sharp.name;
           meter.title = gpu;
           worst = samples = elapsed = stalls = work = 0;
         }
@@ -103,7 +111,7 @@ export function createQuality(renderer, apply) {
       if (skip > 0) { skip--; return; }
       slow = uneven || fps < (PHONE ? 55 : Q.minFps) ? slow + 1 : 0;
       // Really slow: at once. A little slow: only when it stays that way.
-      if (mode !== 'auto' || level >= LOWEST || !(slow > 1 || fps < Q.minFps * 0.7)) return;
+      if (sharp || mode !== 'auto' || level >= LOWEST || !(slow > 1 || fps < Q.minFps * 0.7)) return;
       set(Math.min(LOWEST, level + (fps < Q.minFps / 2 ? 2 : 1)));
       write({ mode, level, v: MEASURED, day: Math.floor(Date.now() / DAY) });
     },

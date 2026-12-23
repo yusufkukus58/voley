@@ -11,11 +11,14 @@ import { showQuests } from './quests.js';
 import { showMiniGames } from './miniGames.js';
 import { showLeague } from './league.js';
 import { showLeagueUp, showPlayerLevel } from './celebrate.js';
-import { LEAGUES } from '../core/profile.js';
+import { INVITES, LEAGUES } from '../core/profile.js';
 import { showTraining } from './training.js';
 import { showSettings } from './settings.js';
 import { showStory, showDailyMatch } from './storyMap.js';
 import { showOnline } from './onlinePanel.js';
+import { showSocial } from './social.js';
+import { setupCalls } from './friendCalls.js';
+import { friends } from '../core/friends.js';
 import { showWeekly, weekTileHtml } from './weekly.js';
 import { showTowerIntro } from './towerIntro.js';
 import { showSeason, seasonPillHtml } from './season.js';
@@ -42,7 +45,8 @@ const getModes = () => [
   { id: 'easy', label: L('KOLAY', 'EASY'), sub: L('RAHAT MAÇ', 'CASUAL MATCH') },
   { id: 'medium', label: L('ORTA', 'MEDIUM'), sub: L('ARCADE RAKİP', 'ARCADE RIVAL') },
   { id: 'hard', label: L('ZOR', 'HARD'), sub: L('ALTIN SANDIK ÖDÜLÜ', 'GOLD CHEST DROP') },
-  { id: 'online', panel: true, label: `${ico('🌐')} ONLINE 1v1`, sub: L('KODLA ARKADAŞINI ÇAĞIR', 'INVITE A FRIEND BY CODE') },
+  { id: 'online', panel: true, label: `${ico('🌐')} ONLINE 1v1`, sub: friends.possible ? L('RAKİP BUL · ODA KODU', 'FIND A RIVAL · ROOM CODE') : L('KODLA ARKADAŞINI ÇAĞIR', 'INVITE A FRIEND BY CODE') },
+  { id: 'mates', panel: true, label: `${ico('🤝')} ${L('ARKADAŞLARIM', 'MY FRIENDS')}`, sub: L('EKLE · MAÇA ÇAĞIR', 'ADD · CALL TO A MATCH') },
   { id: '2p', label: L('2 OYUNCU', '2 PLAYERS'), sub: L('AYNI KLAVYEDE', 'LOCAL KEYBOARD') },
   { id: 'dailyMatch', panel: true, label: '', sub: '' },
 ];
@@ -50,7 +54,7 @@ const getModes = () => [
 const getGroups = () => [
   { id: 'quick', icon: '🏐', label: L('HIZLI MAÇ', 'QUICK MATCH'), sub: L('KOLAY · ORTA · ZOR', 'EASY · MEDIUM · HARD'), modes: ['easy', 'medium', 'hard', 'series'] },
   { id: 'adventure', icon: '🗺️', label: L('MACERALAR', 'ADVENTURES'), sub: L('HİKÂYE · KULE · TURNUVA', 'STORY · TOWER · CUP'), modes: ['story', 'tower', 'tournament', 'dailyMatch'] },
-  { id: 'friends', icon: '🌐', label: L('ARKADAŞLA', 'WITH FRIENDS'), sub: L('ONLINE · 2v2 TAKIM', 'ONLINE · 2v2 TEAM'), modes: ['online', '2v2', '2p'] },
+  { id: 'friends', icon: '🌐', label: L('ARKADAŞLA', 'WITH FRIENDS'), sub: L('ONLINE · 2v2 TAKIM', 'ONLINE · 2v2 TEAM'), modes: friends.possible ? ['online', 'mates', '2v2', '2p'] : ['online', '2v2', '2p'] },
 ];
 const LAST = 'blobVolleyLastQuick'; // difficulty of the PLAY button
 const QUICK = ['easy', 'medium', 'hard'];
@@ -86,10 +90,11 @@ export class Menu {
           </div>
         </div>
 
-        <div class="lobby-side">
+        <div class="lobby-side ${friends.possible ? 'four' : ''}">
           <button class="lb" data-panel="daily" style="--i:1">${giftSvg()}<span>${L('GÜNLÜK', 'DAILY')}</span><em></em></button>
           <button class="lb" data-panel="mini" style="--i:2" title="${L('Çark, Hedef Smaç ve Lav Topu', 'Spin, Target Smash and Lava Ball')}">${wheelSvg()}<span>${L('MİNİ', 'MINI')}</span><em></em></button>
           <button class="lb" data-panel="achievements" style="--i:3">${medalSvg()}<span>${L('MADALYA', 'MEDALS')}</span><em></em></button>
+          ${friends.possible ? `<button class="lb so-lb" data-panel="mates" style="--i:4"><img alt=""><img alt=""><span>${L('SOSYAL', 'SOCIAL')}</span><em></em></button>` : ''}
         </div>
 
         <button class="stage" data-quick-hero="1" title="${L('Kahraman, Aura ve Top Seç', 'Customize Hero, Aura & Ball')}">
@@ -102,13 +107,13 @@ export class Menu {
             <button class="grp grp-quick" data-group="quick"><img class="foe" alt=""><img class="me" alt=""><i class="vs">VS</i><span class="grp-txt"><b>${groups[0].label}</b><small>${groups[0].sub}</small></span></button>
             <button class="grp grp-adventure" data-group="adventure" style="--pic:url(${art('tower/bg')})"><img src="${art('tower/tower')}" alt=""><span class="grp-txt"><b>${groups[1].label}</b><small>${groups[1].sub}</small></span></button>
             <button class="grp week-tile" data-panel="weekly" title="${L('Haftalık etkinlik', 'Weekly event')}"></button>
-            <button class="grp grp-friends" data-group="friends"><img alt=""><img alt=""><span class="grp-txt"><b>${groups[2].label}</b><small>${groups[2].sub}</small></span></button>
+            <button class="grp grp-friends" data-group="friends"><img alt=""><img alt=""><span class="grp-txt"><b>${groups[2].label}</b><small>${groups[2].sub}</small></span><em></em></button>
           </div>
           ${groups.map((g) => `
             <div class="group-page" data-page="${g.id}" hidden>
               <div class="group-head"><button class="group-back" data-group="" title="${L('Geri', 'Back')}">◀</button><h2>${ico(g.icon)} ${g.label}</h2></div>
               <div class="modes n${g.modes.length}">${g.modes.map((id) => modes.find((m) => m.id === id)).map((m) => `
-                <button data-mode="${m.id}" ${m.panel ? `data-panel="${m.id}"` : ''}><b>${m.label}</b><small>${m.sub}</small></button>`).join('')}
+                <button data-mode="${m.id}" ${m.panel ? `data-panel="${m.id}"` : ''}><b>${m.label}</b><small>${m.sub}</small>${m.id === 'mates' ? '<em></em>' : ''}</button>`).join('')}
               </div>
             </div>`).join('')}
         </div>
@@ -138,6 +143,7 @@ export class Menu {
       sound,
     });
     profile.onChange(() => this.refreshLobby());
+    this.startFriends();
     // Left open overnight: the new day's gift, spin and quests show up when the player is back.
     document.addEventListener('visibilitychange', () => { if (!document.hidden) this.refreshLobby(); });
     addEventListener('focus', () => this.refreshLobby());
@@ -167,6 +173,16 @@ export class Menu {
       }
       this.swap(() => this.openPick());
     });
+  }
+
+  // The friends server: say hello if the player has a code, show requests, take calls.
+  startFriends() {
+    const { profile, setup, portraits, sound } = this;
+    friends.begin(() => ({ name: profile.name, hero: profile.hasBlob(setup.p1) ? setup.p1 : CONFIG.blobs[0].id, cups: profile.trophies, level: profile.level }));
+    if (!friends.possible) return;
+    const badge = () => this.root.querySelectorAll('.so-lb em, .grp-friends em, [data-mode="mates"] em').forEach((em) => { em.textContent = friends.asks.length || (friends.grown >= INVITES[profile.invites.taken]?.need ? '!' : ''); });
+    friends.listen(badge);
+    setupCalls({ profile, setup, portraits, sound, onStart: this.onOnline, free: () => !this.root.classList.contains('hidden') });
   }
 
   // Change the screen behind a sweeping curtain.
@@ -252,9 +268,10 @@ export class Menu {
       return;
     }
     if (name === 'online') {
-      showOnline(document.body, { profile, setup, portrait: portraits[setup.p1], sound, onStart: this.onOnline, code: arg });
+      showOnline(document.body, { profile, setup, portrait: portraits[setup.p1], sound, onStart: this.onOnline, onComputer: () => this.quickPlay(), code: arg });
       return;
     }
+    if (name === 'mates') { friends.refresh(); showSocial(document.body, { profile, portraits, sound }); return; }
     if (name === 'tutorial') { this.swap(() => this.onTutorial()); return; }
     const openChest = (kind) => openNow(kind, { profile, portraits, sound, models: this.allModels });
     if (name === 'chests') showChests(document.body, this.profile, this.portraits, this.sound, this.allModels);
@@ -262,7 +279,10 @@ export class Menu {
     else if (name === 'trophies') showTrophyRoad(document.body, this.profile, this.sound);
     else if (name === 'quests') showQuests(document.body, this.profile, this.sound);
     else if (name === 'league') showLeague(document.body, this.profile, this.sound, this.heroPose);
-    else if (name === 'settings') showSettings(document.body, this.profile, this.sfx, this.onSyncAudio, () => this.swap(() => this.onTutorial()), this.onQuality);
+    else if (name === 'settings') showSettings(document.body, {
+      profile, portraits, sfx: this.sfx, onSyncAudio: this.onSyncAudio, onQuality: this.onQuality,
+      onTutorial: () => this.swap(() => this.onTutorial()), openSocial: () => this.openPanel('mates'),
+    });
     else if (name === 'mini') {
       showMiniGames(document.body, this.profile, this.sound, (mode) => this.swap(() => {
         if (!profile.hasBlob(setup.p1)) setup.p1 = CONFIG.blobs[0].id;
@@ -330,6 +350,7 @@ export class Menu {
     pic('.grp-friends img:nth-of-type(1)', this.portraits[b.id]);
     pic('.grp-friends img:nth-of-type(2)', face(11));
     pic('.heroes-btn img', face(2));
+    if (friends.possible) { pic('.so-lb img:nth-of-type(1)', this.portraits.fox); pic('.so-lb img:nth-of-type(2)', this.portraits.blue); }
     const arena = CONFIG.arenas.find((a) => a.id === this.setup.arena) ?? CONFIG.arenas[0];
     q('.grp-quick').style.setProperty('--pic', `url("${new URL(arena.texture, document.baseURI).href}")`);
 
@@ -410,6 +431,7 @@ export class Menu {
 
   // Hide the menu: a match, the tutorial or a mini game starts.
   leave() {
+    friends.setPlaying(true);
     this.pick.hide();
     this.lobbyHero.stop();
     this.root.classList.add('hidden');
@@ -417,6 +439,8 @@ export class Menu {
   }
 
   show() {
+    friends.setPlaying(false);
+    friends.refresh();
     this.openGroup('');
     this.showModes();
     this.root.classList.remove('hidden');

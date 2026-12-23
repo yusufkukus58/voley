@@ -1,15 +1,32 @@
 import { Link, cleanCode, CODE_LENGTH } from '../core/online.js';
+import { StrangerLink, relays } from '../core/finder.js';
+import { MATCH_SERVER } from '../core/server.js';
 import { blobById } from '../core/setup.js';
 import { L, blobName } from '../core/i18n.js';
+import { CONFIG } from '../config/config.js';
 
 // The Android app (android/) has no web address of its own to share.
 const IN_APP = location.hostname === 'blobvolley.app.local';
 // Inside CrazyGames the address is the game's own frame, not a page a friend could open: only the code is shared.
 const CODE_ONLY = import.meta.env?.MODE === 'crazygames';
 
+// What the rival gets to know about me.
+export function onlineMe(profile, setup) {
+  const hero = profile.hasBlob(setup.p1) ? blobById(setup.p1) : CONFIG.blobs[0];
+  return {
+    hero: hero.id,
+    name: profile.name,
+    talent: profile.talent(hero.id),
+    look: profile.heroLook(hero.id),
+    aura: profile.owns(setup.aura1) ? setup.aura1 : 'none',
+    ball: profile.owns(setup.ball) ? setup.ball : 'none',
+    arena: setup.arena,
+  };
+}
+
 // Online 1v1: open a room and send the code (or link) to a friend, or type a friend's code.
 // onStart(link) runs once both are connected. code: join this room right away (invite link).
-export function showOnline(parent, { profile, setup, portrait, sound, onStart, code = '' }) {
+export function showOnline(parent, { profile, setup, portrait, sound, onStart, onComputer, code = '' }) {
   let link = null;
   let room = '';
   const wrap = document.createElement('div');
@@ -31,19 +48,11 @@ export function showOnline(parent, { profile, setup, portrait, sound, onStart, c
   });
 
   const hero = blobById(setup.p1);
-  const me = {
-    hero: hero.id,
-    name: profile.name,
-    talent: profile.talent(hero.id),
-    look: profile.heroLook(hero.id),
-    aura: profile.owns(setup.aura1) ? setup.aura1 : 'none',
-    ball: profile.owns(setup.ball) ? setup.ball : 'none',
-    arena: setup.arena,
-  };
+  const me = onlineMe(profile, setup);
 
-  const start = (joinCode = null) => {
+  const start = (joinCode = null, stranger = false) => {
     link?.close();
-    link = new Link(me, {
+    link = new (stranger ? StrangerLink : Link)(me, {
       code: (c) => { room = c; draw('room'); sound('powerup'); },
       ready: () => {
         const l = link;
@@ -53,14 +62,26 @@ export function showOnline(parent, { profile, setup, portrait, sound, onStart, c
         onStart(l);
       },
       error: (text) => { link = null; draw('home', text); },
+      nobody: () => {
+        link = null;
+        draw('nobody');
+        setTimeout(() => { if (wrap.isConnected) { close(); onComputer(); } }, 2200);
+      },
     });
-    draw('wait');
+    link.relays = relays;
+    draw(stranger ? 'search' : 'wait');
     link.open(joinCode);
   };
 
   const draw = (view, error = '') => {
     if (view === 'wait') {
       body.innerHTML = `<p class="on-wait"><i class="spin"></i>${L('Bağlanıyor…', 'Connecting…')}</p>`;
+      return;
+    }
+    if (view === 'search' || view === 'nobody') {
+      body.innerHTML = view === 'search'
+        ? `<p class="on-wait big"><i class="spin"></i>${L('Rakip aranıyor…', 'Looking for a rival…')}</p>`
+        : `<p class="on-wait big">${L('Şu an başka oyuncu yok.', 'Nobody else is here right now.')}<br>${L('Bilgisayara karşı oynuyorsun!', 'You play against the computer!')}</p>`;
       return;
     }
     if (view === 'room') {
@@ -78,6 +99,7 @@ export function showOnline(parent, { profile, setup, portrait, sound, onStart, c
       ${error ? `<p class="on-error">${error}</p>` : ''}
       <div class="on-me"><img src="${portrait ?? ''}" alt=""><div><b>${blobName(hero)}</b>
         <small>${L('Online maçta herkes tam güçte (SV 5) oynar, eşit kapışırsınız.', 'Online, every hero plays at full power (LV 5), so it is a fair fight.')}</small></div></div>
+      ${MATCH_SERVER ? `<button class="claim big on-find" data-go="find">⚡ ${L('RAKİP BUL', 'FIND A RIVAL')}</button>` : ''}
       <div class="on-cols">
         <div class="on-box"><b>${L('ODA KUR', 'OPEN A ROOM')}</b>
           <small>${L('Kod alırsın, arkadaşına atarsın', 'You get a code for your friend')}</small>
@@ -106,6 +128,7 @@ export function showOnline(parent, { profile, setup, portrait, sound, onStart, c
   body.addEventListener('click', async (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.go === 'find') start(null, true);
     if (b.dataset.go === 'host') start();
     if (b.dataset.go === 'join') join();
     if (b.dataset.copy) {

@@ -29,7 +29,6 @@
 .panel-wrap .mini-panel { --p1: #d93f93; --p2: #53134f; --f1: #ffeaf6; --f2: #ff8fc8; }
 .panel-wrap .league-panel { --p1: #3d56c9; --p2: #191c57; --f1: #fff3c4; --f2: #e9b83a; --r1: #7d6bff; --r2: #4530b8; }
 .panel-wrap .online-panel { --p1: #1597a8; --p2: #0b3350; --f1: #e2fdff; --f2: #4fd3dd; }
-.panel-wrap .set-panel { --p1: #56708f; --p2: #1f2c42; --f1: #f2f7fc; --f2: #a9bccf; --r1: #6fc3ff; --r2: #2a77c9; }
 .panel-wrap .dm-panel { --p1: #e2532f; --p2: #561a3d; --f1: #fff0da; --f2: #ffb35c; }
 .panel-wrap .kit-panel, .panel-wrap .mast-panel { --p1: color-mix(in srgb, var(--c) 80%, #17395e); --p2: color-mix(in srgb, var(--c) 26%, #0f1d36);
   --f1: color-mix(in srgb, var(--c) 14%, #fff); --f2: color-mix(in srgb, var(--c) 62%, #fff); }
@@ -58,11 +57,11 @@
 .panel-body > * { flex: none; }
 
 /* Rows stand out from the panel */
-.panel :is(.ach, .set-row, .set-help, .lg-row, .lg-tier, .train, .kit-row, .tr-head, .tr-card:not(.arena-gate), .chest-top, .wheel-box, .target-box, .on-box, .tw-step, .mast-step) {
+.panel :is(.ach, .lg-row, .lg-tier, .train, .kit-row, .tr-head, .tr-card:not(.arena-gate), .chest-top, .wheel-box, .target-box, .on-box, .tw-step, .mast-step) {
   border: 2px solid rgba(255,255,255,.2);
   background: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.05) 52%, rgba(8,16,32,.08)), rgba(8,18,36,.42);
   box-shadow: inset 0 2px 0 rgba(255,255,255,.24), 0 4px 0 rgba(6,12,26,.42); }
-.panel :is(.ach, .set-row, .train) { border-radius: 17px; padding: 10px 12px; }
+.panel :is(.ach, .train) { border-radius: 17px; padding: 10px 12px; }
 .ach-icon { display: flex; align-items: center; justify-content: center; align-self: stretch; width: 50px; min-height: 48px; border-radius: 13px;
   background: radial-gradient(circle at 50% 30%, rgba(255,255,255,.36), rgba(255,255,255,.08)); box-shadow: inset 0 0 0 2px rgba(255,255,255,.22), inset 0 -4px 8px rgba(0,0,0,.2); }
 .ach-name { font-size: 16px; text-shadow: 0 2px 0 rgba(8,16,32,.45); }
@@ -86,15 +85,15 @@
 .panel .day.big.today { background: linear-gradient(180deg, #fff2a8, #ffb21e); }
 
 /* Buttons: glossy and thick, they sink when pressed */
-.panel :is(.claim, .set-tog, .set-name button, .train button, .wheel-box button, .target-box button, .on-btns button, .on-box button) {
+.panel :is(.claim, .train button, .wheel-box button, .target-box button, .on-btns button, .on-box button) {
   --b1: #9be86c; --b2: #3fa12a; --b3: #256a17;
   border: 2px solid #14233f !important; border-radius: 14px !important; color: #fff; text-shadow: 0 2px 0 rgba(8,16,32,.45);
   background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,.06) 48%, transparent 49%), linear-gradient(180deg, var(--b1), var(--b2)) !important;
   box-shadow: inset 0 2px 0 rgba(255,255,255,.55), inset 0 -2px 0 rgba(0,0,0,.14), 0 5px 0 var(--b3), 0 8px 10px rgba(0,0,0,.28) !important; }
-.panel :is(.claim, .set-tog, .set-name button, .train button, .wheel-box button, .target-box button, .on-btns button, .on-box button):active {
+.panel :is(.claim, .train button, .wheel-box button, .target-box button, .on-btns button, .on-box button):active {
   transform: translateY(4px) !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.4), 0 1px 0 var(--b3) !important; }
 
-.panel :is(.set-tog.off, .claim.off, .train button.off, button:disabled) { --b1: #9aa9bb; --b2: #5b6b80; --b3: #36435a; }
+.panel :is(.claim.off, .train button.off, button:disabled) { --b1: #9aa9bb; --b2: #5b6b80; --b3: #36435a; }
 /* A ready-made glow fades in and out over the button; nothing is blurred again and again */
 .panel .claim:not(.off) { position: relative; animation: none; }
 .panel .claim:not(.off)::after { content: ''; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none; opacity: 0; background: rgba(255,255,255,.13); box-shadow: 0 0 13px 4px rgba(200,255,150,.8); animation: pnReady 1.4s ease-in-out infinite; }
@@ -156,16 +155,13 @@
   .panel > h3 small { font-size: 11px; }
   .panel-x { top: -15px; right: -12px; width: 42px; height: 42px; }
   .panel-body { padding: 2px 12px 11px; }
-  .panel :is(.ach, .set-row, .train) { padding: 6px 10px; }
+  .panel :is(.ach, .train) { padding: 6px 10px; }
   .ach-icon { min-height: 38px; width: 42px; font-size: 24px; }
 
   .summary-card .sum-title { margin-top: -24px; padding: 7px 24px 8px; font-size: 25px; }
   .sum-score { font-size: 26px; }
 }
 .lang-row { flex-wrap: wrap; }
-.lang-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; flex: 1 1 290px; max-width: 420px; }
-.panel .lang-pick .set-tog { min-width: 0 !important; padding: 7px 4px !important; font-size: 13.5px !important; }
-.set-row small { display: block; font-size: 11.5px; font-weight: 600; opacity: .8; }
 
 /* Pause card on a phone held sideways: the three buttons stand side by side */
 @media (max-height: 480px) {

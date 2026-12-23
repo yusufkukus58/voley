@@ -8,6 +8,8 @@ import { trySuper, updateSupers, clearTimers } from './supers.js';
 import { rewardHtml } from './progress.js';
 import * as feedback from './feedback.js';
 import { L, blobName, arenaName } from './i18n.js';
+import { VERSION } from './server.js';
+import { friends, cleanFriendCode } from './friends.js';
 
 // ONLINE 1v1 with a room code. The two browsers talk directly (WebRTC); PeerJS' free public
 // server only introduces them to each other.
@@ -19,7 +21,6 @@ import { L, blobName, arenaName } from './i18n.js';
 const PREFIX = 'blob-volley-';
 const ALPHABET = 'ABCDEFGHJKLMNPRSTUVYZ23456789'; // nothing that looks alike
 export const CODE_LENGTH = 5;
-const VERSION = 1;
 const SEND = 1 / 40;
 const QUIET = 1250;      // allow one heartbeat before holding the rally
 const GONE = 12000;      // ... and after this the rival counts as gone
@@ -51,7 +52,8 @@ export class Link {
     this.host = !code;
     this.slow = setTimeout(() => this.fail(), 15000);
     try {
-      const { Peer } = await import('peerjs');
+      const [{ Peer }, ice] = await Promise.all([import('peerjs'), this.relays?.()]);
+      this.options = ice ? { config: { iceServers: ice } } : {};
       if (this.dead) return;
       this.makePeer(Peer, code);
     } catch {
@@ -61,7 +63,7 @@ export class Link {
 
   makePeer(Peer, code) {
     const mine = this.host ? newCode() : null;
-    const peer = mine ? new Peer(PREFIX + mine) : new Peer();
+    const peer = mine ? new Peer(PREFIX + mine, this.options) : new Peer(this.options);
     this.peer = peer;
     peer.on('open', () => {
       if (this.dead || peer !== this.peer) return;
@@ -86,7 +88,7 @@ export class Link {
 
   use(conn) {
     this.conn = conn;
-    conn.on('open', () => this.send({ t: 'hi', v: VERSION, ...this.me }));
+    conn.on('open', () => this.send({ t: 'hi', v: VERSION, ...this.me, ...(this.stranger && { name: '' }) }));
     conn.on('data', (m) => {
       if (this.dead || !m || typeof m !== 'object') return;
       this.heard = performance.now();
@@ -95,7 +97,7 @@ export class Link {
     });
     conn.on('close', () => this.lost());
     conn.on('error', () => this.lost());
-    this.slow = setTimeout(() => { if (!this.them) this.fail(); }, 15000);
+    if (!this.found) this.slow = setTimeout(() => { if (!this.them) this.fail(); }, 15000);
   }
 
   // Never trust what the other browser says about itself.
@@ -105,6 +107,7 @@ export class Link {
     clearTimeout(this.slow);
     this.them = {
       hero: blobById(m.hero).id,
+      stranger: this.stranger, // a name anyone could have typed is not shown
       name: String(m.name ?? '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 14) || 'PLAYER',
       talent: m.talent === 'b' ? 'b' : 'a',
       look: {
@@ -163,6 +166,7 @@ export class OnlineMatch {
     this.rtt = 0.08;
     this.wantAgain = false;
     this.theyWant = false;
+    this.theirCode = '';               // the rival wants to be friends: the code to ask
     link.heard = performance.now();
     link.on.data = (m) => this.receive(m);
     link.on.closed = () => this.rivalLeft();
@@ -236,12 +240,35 @@ export class OnlineMatch {
       this.theyWant = true;
       if (g.match.state === 'over' && !this.wantAgain) this.note(L('Rakibin tekrar oynamak istiyor!', 'Your rival wants a rematch!'));
       this.tryAgain();
+    } else if (m.t === 'f' && this.link.them?.stranger && friends.possible) {
+      this.theirCode = cleanFriendCode(m.c);
+      if (this.wantFriend) this.shake();
+      else if (g.match.state === 'over') this.note(L('Rakibin arkadaşın olmak istiyor!', 'Your rival wants to be friends!'));
     } else if (m.t === 'go' && !this.host) this.begin();
     // A state may carry things that happened: keep them even if a newer state overtakes it.
     if (m.t === 's' && Array.isArray(m.q)) (this.todo ??= []).push(...m.q);
   }
 
   emote(e) { this.link.send({ t: 'e', e }); }
+
+  // ---- Friends: only if both press the button ----
+
+  async befriend(button) {
+    if (this.wantFriend || this.link.dead) return;
+    if (button) button.disabled = true;
+    if (!(await friends.join())) { if (button) button.disabled = false; this.note(L('Bağlantı kurulamadı. Tekrar deneyin.', 'Could not connect. Try again.')); return; }
+    if (this.link.dead) return;
+    this.wantFriend = true;
+    this.link.send({ t: 'f', c: friends.code });
+    if (this.theirCode) this.shake();
+    else this.note(L('Rakibin de basarsa arkadaş olursunuz.', 'If your rival presses it too, you become friends.'));
+  }
+
+  // Both sides ask each other, the server makes them friends.
+  shake() {
+    friends.say({ t: 'add', code: this.theirCode });
+    this.note(L('Artık arkadaşsınız!', 'You are friends now!'));
+  }
 
   // ---- Rematch ----
 
@@ -498,14 +525,14 @@ export async function startOnline(g, link) {
   g.mode = 'online';
   g.applySetup(setup);
   document.body.classList.add('in-menu');
-  const name = (o) => `${o.name} · ${blobName(blobById(o.hero))}`;
+  const name = (o) => (o.stranger ? blobName(blobById(o.hero)) : `${o.name} · ${blobName(blobById(o.hero))}`);
   const [a, b] = online.host ? [link.me, link.them] : [link.them, link.me];
   await playVs({
     left: { ...blobById(a.hero), name: name(a) },
     right: { ...blobById(b.hero), name: name(b) },
     leftTag: online.host ? L('SEN', 'YOU') : L('RAKİP', 'RIVAL'),
     rightTag: online.host ? L('RAKİP', 'RIVAL') : L('SEN', 'YOU'),
-    subtitle: `🌐 ONLINE · ${arenaName(setup.arena, setup.arena)} · ${CONFIG.rules.matchTime}${L('sn', 's')}`,
+    subtitle: `🌐 ONLINE · ${arenaName(setup.arena, arenaById(setup.arena).name)} · ${CONFIG.rules.matchTime}${L('sn', 's')}`,
     portraits: g.menu.portraits,
     sound: (n) => g.sfx.play(n),
   });
@@ -522,7 +549,7 @@ export async function startOnline(g, link) {
 
 function onlineOver(g, online, won) {
   g.onAgain = () => online.again();
-  const { left } = online;
+  const { left, link } = online;
   const [a, b] = g.match.scores;
   const r = g.profile.onlineReward(won, online.host ? a : b, online.host ? b : a, left);
   if (r?.levelUp) g.hud.showLevelUp(g.profile.level);
@@ -531,7 +558,7 @@ function onlineOver(g, online, won) {
     opts: {
       title: left ? L('RAKİP AYRILDI, KAZANDIN!', 'YOUR RIVAL LEFT, YOU WIN!')
         : won ? L('🏆 ZAFER!', '🏆 VICTORY!') : L('YENİLDİN', 'DEFEAT'),
-      buttons: left ? [['menu', L('MENÜ', 'MENU')]] : [['again', L('RÖVANŞ ↻', 'REMATCH ↻')], ['menu', L('MENÜ', 'MENU')]],
+      buttons: left ? [['menu', L('MENÜ', 'MENU')]] : [['again', L('RÖVANŞ ↻', 'REMATCH ↻')], ...(link.them?.stranger && friends.possible && !online.wantFriend ? [['friend', L('🤝 ARKADAŞ EKLE', '🤝 ADD FRIEND')]] : []), ['menu', L('MENÜ', 'MENU')]],
     },
   };
 }

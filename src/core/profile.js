@@ -48,6 +48,15 @@ const LEAGUES = [
   { id: 'lg_legend', name: 'LEGEND LEAGUE', icon: '🔱', min: 3500, color: '#f43f5e', reward: { coins: 1500, chest: 'mega' } },
 ];
 
+// Invited players who reached level 3 → rewards, in this order. guest: coins for the one who was invited.
+export const INVITES = Object.assign([
+  { need: 1, coins: 150 },
+  { need: 3, chest: 'gold' },
+  { need: 5, coins: 500 },
+  { need: 10, chest: 'mega' },
+  { need: 20, chest: 'mega', coins: 1500 },
+], { guest: 100 });
+
 export { LEAGUES };
 
 export class Profile {
@@ -81,6 +90,7 @@ export class Profile {
     this.market = s.market ?? null; // the day's scratch cards and offers (core/market.js)
     this.season = s.season ?? { id: -1, points: 0, claimed: [], seen: false }; // season road of which month
     this.cheered = s.cheered ?? null;     // { level, league } the player has already been celebrated for
+    this.invites = { taken: 0, guest: false, ...s.invites }; // invitation rewards collected, was I invited
     this.counts = s.counts ?? {};
     this.claimed = s.claimed ?? {};
     this.daily = s.daily ?? { day: -1, streak: 0 };
@@ -135,7 +145,7 @@ export class Profile {
 
   save() {
     if (TEST) this.fillUp();
-    const { coins, trophies, spinDay, level, xp, blobLevels, talents, trainings, mastery, looks, towerBest, form, tutorial, story, dailyMatchDay, weekly, season, market, cheered, cards, chests, counts, claimed, daily, quests } = this;
+    const { coins, trophies, spinDay, level, xp, blobLevels, talents, trainings, mastery, looks, towerBest, form, tutorial, story, dailyMatchDay, weekly, season, market, cheered, invites, cards, chests, counts, claimed, daily, quests } = this;
     try {
       localStorage.setItem(KEY, JSON.stringify({
         coins,
@@ -164,6 +174,7 @@ export class Profile {
         season,
         market,
         cheered,
+        invites,
         counts,
         claimed,
         daily,
@@ -188,6 +199,12 @@ export class Profile {
   setName(newName) {
     this.name = newName;
     this.save();
+  }
+
+  // Delete everything saved on this device (settings like language and sound stay). Reload afterwards.
+  erase() {
+    this.save = () => {}; // nothing may write it back
+    try { for (const key of [KEY, 'blobVolleySetup', 'blobVolleyLastQuick', 'blobVolleyHints']) localStorage.removeItem(key); } catch { /* blocked */ }
   }
 
   // ---- Tutorial ----
@@ -439,6 +456,25 @@ export class Profile {
     if (lg.reward.coins) this.coins += lg.reward.coins;
     if (lg.reward.chest) this.chests[lg.reward.chest] = (this.chests[lg.reward.chest] ?? 0) + 1;
     this.save();
+    return true;
+  }
+
+  // The next invitation reward, if enough invited players have grown up. Returns what was given.
+  takeInvite(grown) {
+    const step = INVITES[this.invites.taken];
+    if (!step || grown < step.need) return null;
+    this.invites.taken++;
+    this.coins += step.coins ?? 0;
+    if (step.chest) this.chests[step.chest] = (this.chests[step.chest] ?? 0) + 1;
+    this.save();
+    return step;
+  }
+
+  // I typed the code of the one who invited me: once.
+  takeGuest() {
+    if (this.invites.guest) return false;
+    this.invites.guest = true;
+    this.add(INVITES.guest);
     return true;
   }
 

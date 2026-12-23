@@ -17,6 +17,6 @@ export default defineConfig(({ mode }) => ({
     },
   }] : [],
   base: './',
-  server: { port: 5180, watch: { ignored: ['**/*.zip'] } },
+  server: { port: 5180, watch: { ignored: ['**/*.zip', '**/android/**', '**/sunucu/**', '**/dist/**', '**/telefon/**'] } },
   build: { target: 'esnext' },
 }));

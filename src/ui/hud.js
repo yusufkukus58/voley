@@ -109,7 +109,7 @@ export class Hud {
     });
     this.banner.addEventListener('click', (e) => {
       const act = e.target.dataset?.act;
-      if (act) actions[act]();
+      if (act) actions[act](e.target);
     });
   }
 
