@@ -13,9 +13,10 @@ export const FONT = "'Lilita One', 'Fredoka', system-ui, sans-serif";
 
 // ---------- sponsor boards ----------
 // strip(y0, y1, d): builds the long curved strip they run on (stadium.js).
-export function createAds(root, strip) {
+// later(what, paint, texture, done): paints it in a quiet moment (core/chores.js).
+export function createAds(root, strip, later) {
   const base = adPicture();
-  const goal = adPicture();
+  const goals = [adPicture(), adPicture()]; // one per team, ready before the point
   const mat = new THREE.MeshBasicMaterial({ map: base.tex, side: THREE.DoubleSide });
   const frame = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   const strips = new THREE.Mesh(strip(0.06, 0.94), mat);
@@ -43,17 +44,21 @@ export function createAds(root, strip) {
       mat.map = base.tex;
       party = 0;
     },
-    celebrate(color) {
+    setColors(colors) {
       const text = L('SAYI!', 'POINT!');
-      const solid = { text, icon: 'star', look: [color, color, '#ffffff'] };
-      const light = { text, icon: 'ball', look: ['#ffffff', '#ffffff', color] };
-      goal.draw([solid, light, solid, light, solid, light]);
-      mat.map = goal.tex;
+      goals.forEach((goal, i) => {
+        const solid = { text, icon: 'star', look: [colors[i], colors[i], '#ffffff'] };
+        const light = { text, icon: 'ball', look: ['#ffffff', '#ffffff', colors[i]] };
+        later(`goal${i}`, () => goal.draw([solid, light, solid, light, solid, light]), goal.tex);
+      });
+    },
+    celebrate(team) {
+      mat.map = goals[team].tex;
       party = 2.2;
     },
     update(dt, t) {
       base.tex.offset.x = (t * 0.022) % 1;
-      goal.tex.offset.x = (t * 0.2) % 1;
+      for (const goal of goals) goal.tex.offset.x = (t * 0.2) % 1;
       if (party > 0 && (party -= dt) <= 0) mat.map = base.tex;
     },
   };
@@ -153,17 +158,27 @@ function roundRect(shape, w, h, r) {
   return shape;
 }
 
-export function createScreen(root) {
+// It has three pictures, painted ahead of time (core/chores.js): the score, and for each team
+// the shout for its next point.
+export function createScreen(root, later) {
   const W = 1024;
   const H = 464;
-  const c = document.createElement('canvas');
-  c.width = W * K;
-  c.height = H * K;
-  const g = c.getContext('2d');
-  g.scale(K, K);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  const page = () => {
+    const c = document.createElement('canvas');
+    c.width = W * K;
+    c.height = H * K;
+    const ctx = c.getContext('2d');
+    ctx.scale(K, K);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    return { ctx, tex };
+  };
+  const board = page();
+  const shouts = [page(), page()];
+  let g = board.ctx; // the picture being painted
   const group = new THREE.Group();
   root.add(group);
   group.userData.live = true;
@@ -179,7 +194,7 @@ export function createScreen(root) {
   ring.holes.push(roundRect(new THREE.Path(), 6.32, 2.88, 0.16));
   const line = new THREE.Mesh(new THREE.ShapeGeometry(ring, 5).translate(0, 0, 0.12), lineMat);
   line.userData.glow = true;
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(6.28, 2.84).translate(0, 0, 0.115), new THREE.MeshBasicMaterial({ map: tex }));
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(6.28, 2.84).translate(0, 0, 0.115), new THREE.MeshBasicMaterial({ map: board.tex }));
   const boxes = [];
   const cones = [];
   const legs = [];
@@ -253,10 +268,9 @@ export function createScreen(root) {
     shine.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = shine;
     g.fillRect(0, 0, W, H * 0.5);
-    tex.needsUpdate = true;
   };
 
-  function drawShout(i, word) {
+  function drawShout(i, word, score) {
     g.fillStyle = colors[i];
     g.fillRect(0, 0, W, H);
     g.fillStyle = 'rgba(255,255,255,.15)';
@@ -272,7 +286,7 @@ export function createScreen(root) {
     }
     badge(i, cx, cy, 190);
     text(word, W * 0.71, H * 0.38, 190, '#ffffff', 470);
-    text(`${scores[0]} - ${scores[1]}`, W * 0.69, H * 0.76, 120, '#fff3b0', 500);
+    text(`${score[0]} - ${score[1]}`, W * 0.69, H * 0.76, 120, '#fff3b0', 500);
   }
 
   function drawScore() {
@@ -316,13 +330,25 @@ export function createScreen(root) {
     }
   }
 
-  function draw() {
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    if (champ !== null) drawShout(champ, L('KAZANDI!', 'WINNER!'));
-    else if (shout) drawShout(shout.team, L('SAYI!', 'POINT!'));
-    else drawScore();
+  const paint = (what, to, how, done) => later(what, () => {
+    g = to.ctx;
+    how();
     finish();
+    to.tex.needsUpdate = true;
+  }, to.tex, done);
+  const said = ['', '']; // the score each shout has on it
+  const paintShout = (i, score, word = L('SAYI!', 'POINT!'), done) => {
+    said[i] = score.join();
+    paint(`shout${i}`, shouts[i], () => drawShout(i, word, score), done);
+  };
+  // The shouts for the next point; not while one of them is up.
+  const guess = () => {
+    if (!shout && champ === null) shouts.forEach((_, i) => paintShout(i, scores.map((s, k) => s + (k === i ? 1 : 0))));
+  };
+  const show = () => { face.material.map = (shout ? shouts[shout.team] : board).tex; };
+  function draw() {
+    paint('score', board, drawScore);
+    guess();
   }
   draw();
   document.fonts?.ready.then(draw);
@@ -335,19 +361,34 @@ export function createScreen(root) {
       metal.color.set(S.post);
       group.position.set(0, theme === 'dojo' ? 6.3 : 5.9, -14.2);
       shout = champ = null;
+      show();
       draw();
     },
     setScore(s, cols) {
       if (s[0] === scores[0] && s[1] === scores[1] && cols[0] === colors[0] && cols[1] === colors[1]) return;
       scores = [...s];
+      const plain = cols[0] === colors[0] && cols[1] === colors[1];
       colors = [...cols];
-      draw();
+      if (plain) paint('score', board, drawScore); // the shouts follow when this one is over
+      else draw();
     },
     setTeams(list) { teams = list; draw(); },
-    champion(team) { champ = team; shout = null; draw(); },
-    celebrate(team) { shout = { team, t: 2.2 }; draw(); },
+    champion(team) {
+      champ = team;
+      shout = null;
+      if (team === null) { show(); guess(); return; }
+      paintShout(team, scores, L('KAZANDI!', 'WINNER!'), () => { if (champ === team) face.material.map = shouts[team].tex; });
+    },
+    celebrate(team) {
+      shout = { team, t: 2.2 };
+      show();
+      if (said[team] !== scores.join()) paintShout(team, scores); // two points at once: right a moment later
+    },
     update(dt) {
-      if (shout && (shout.t -= dt) <= 0) { shout = null; draw(); }
+      if (!shout || (shout.t -= dt) > 0) return;
+      shout = null;
+      if (champ === null) show();
+      guess();
     },
   };
 }

@@ -3,6 +3,18 @@ import { CONFIG } from '../config/config.js';
 
 const C = CONFIG.colors;
 const RING_TIME = 0.28;
+const STAR_TIME = 0.15;
+
+// A star with long and short points, 2 wide.
+function starGeometry(size, z) {
+  const shape = new THREE.Shape();
+  for (let i = 0; i < 20; i++) {
+    const r = size * (i % 2 ? 0.52 : i % 4 ? 0.8 : 1);
+    const a = (i / 20) * Math.PI * 2;
+    shape[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
+  }
+  return new THREE.ShapeGeometry(shape).translate(0, 0, z);
+}
 
 // Tiny particle system: one instanced mesh, particles shrink away over their life.
 export class Effects {
@@ -32,6 +44,13 @@ export class Effects {
       return m;
     });
     this.nextRing = 0;
+    // The comic star behind the ball at a hard hit: a white one on a bigger colored one.
+    this.star = new THREE.Group();
+    this.star.add(...[[1, 0], [0.62, 0.01]].map(([size, z]) => new THREE.Mesh(
+      starGeometry(size, z), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false }),
+    )));
+    this.star.visible = false;
+    scene.add(this.star);
     this.groundRing = new THREE.Mesh(
       new THREE.RingGeometry(0.78, 1, 40),
       new THREE.MeshBasicMaterial({ color: 0xfff3d6, transparent: true, depthWrite: false }),
@@ -106,7 +125,14 @@ export class Effects {
       this.spawn(ball.x + dx * radius, ball.y + dy * radius, -0.18,
         dx * speed, dy * speed, -0.4, i % 3 ? 0.085 : 0.12, 0.26, i % 3 ? color : 0xffffff, -6);
     }
-    if (!quiet) this.ring(ball.x, ball.y, color, angle, kind === 'smash' ? 1 : 1.55);
+    if (quiet) return;
+    this.ring(ball.x, ball.y, color, angle, kind === 'smash' ? 1 : 1.55);
+    const s = this.star;
+    s.position.set(ball.x, ball.y, -0.3);
+    s.rotation.z = angle + Math.random() * 0.5;
+    s.children[0].material.color.setHex(kind === 'smash' ? 0xffb52e : color);
+    s.userData = { t: 0, size: ball.radius * (kind === 'smash' ? 3.1 : 4.2) };
+    s.visible = true;
   }
 
   sparks(x, y, color = C.spark) {
@@ -187,6 +213,15 @@ export class Effects {
       g.scale.setScalar(0.3 + g.userData.size * Math.sqrt(k));
       g.material.opacity = 0.75 * (1 - k);
       if (k >= 1) g.visible = false;
+    }
+
+    const s = this.star;
+    if (s.visible) { // there at full size at once, then it shrinks away
+      s.userData.t += dt;
+      const k = s.userData.t / STAR_TIME;
+      s.scale.setScalar(s.userData.size * (k < 0.25 ? 0.75 + k : 1 - (k - 0.25) * 0.45));
+      for (const m of s.children) m.material.opacity = Math.min(1, 2 * (1 - k));
+      if (k >= 1) s.visible = false;
     }
 
     for (const r of this.rings) {

@@ -368,8 +368,8 @@ export class Ball {
     this.squash = Math.max(0, this.squash - dt * 6.5);
     const spd = Math.hypot(this.vx, this.vy);
     if (this.squash > 0.05) {
-      const sq = 1 - this.squash * 0.28;
-      const st = 1 + this.squash * 0.22;
+      const sq = 1 - this.squash * 0.38;
+      const st = 1 + this.squash * 0.28;
       this.deform.rotation.z = this.squashAngle;
       this.deform.scale.set(sq, st, st);
       this.spinGroup.rotation.z = this.spin - this.squashAngle;

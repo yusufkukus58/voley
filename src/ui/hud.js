@@ -7,6 +7,17 @@ const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
 
 const EMOTES = ['😎', '🔥', '😂', '👏'];
 
+// Run the CSS animation of a class (again). Only one still running makes the page lay itself out at once.
+function replay(el, name) {
+  if (el.classList.contains(name)) {
+    el.classList.remove(name);
+    void el.offsetWidth;
+  }
+  el.classList.add(name);
+  clearTimeout(el.replayEnd);
+  el.replayEnd = setTimeout(() => el.classList.remove(name), 1000);
+}
+
 // Score bar, center banner, live clock, emotes, level-up ribbon and ball marker.
 export class Hud {
   constructor(actions) {
@@ -229,16 +240,12 @@ export class Hud {
   focus(seconds) {
     this.focusEl ??= this.flashEl.parentNode.appendChild(Object.assign(document.createElement('div'), { className: 'focus-fx' }));
     this.focusEl.style.animationDuration = `${seconds + 0.35}s`;
-    this.focusEl.classList.remove('go');
-    void this.focusEl.offsetWidth;
-    this.focusEl.classList.add('go');
+    replay(this.focusEl, 'go');
   }
 
   flash(color) {
     this.flashEl.style.background = color;
-    this.flashEl.classList.remove('go');
-    void this.flashEl.offsetWidth;
-    this.flashEl.classList.add('go');
+    replay(this.flashEl, 'go');
   }
 
   // Timed match clock pill under the scoreboard (hidden in classic points mode).
@@ -273,15 +280,8 @@ export class Hud {
     scores.forEach((s, i) => {
       if (this.scoreEls[i].textContent === String(s)) return;
       this.scoreEls[i].textContent = s;
-      this.scoreEls[i].classList.remove('bump');
-      void this.scoreEls[i].offsetWidth; // restart the CSS animation
-      this.scoreEls[i].classList.add('bump');
-      if (s > 0) {
-        const plate = this.plateEls[i];
-        plate.classList.remove('cheer');
-        void plate.offsetWidth;
-        plate.classList.add('cheer');
-      }
+      replay(this.scoreEls[i], 'bump');
+      if (s > 0) replay(this.plateEls[i], 'cheer');
     });
   }
 

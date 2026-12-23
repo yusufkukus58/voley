@@ -3,6 +3,7 @@ import { gearSvg, trophySvg } from './icons.js';
 import { L, LANG, LANGS, setLang } from '../core/i18n.js';
 import { QUALITY_MODES, qualityMode } from '../core/quality.js';
 import { calm, setCalm } from '../core/calm.js';
+import { buzz } from '../core/buzz.js';
 import { controls, nextControls } from '../core/controls.js';
 import { friends } from '../core/friends.js';
 import { blobById } from '../core/setup.js';
@@ -22,6 +23,7 @@ const SIGNS = {
   music: full('M8.5 5.2 20 3v13.2a3 3 0 1 1-2.6-3V7.6L11 8.9v9.3a3 3 0 1 1-2.5-3z'),
   quality: line('M3 5h18v11H3zM8.5 20h7M12 16v4'),
   fx: full('M10 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM18.5 3l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9zM18.5 15l.7 2.1 2.1.7-2.1.7-.7 2.1-.7-2.1-2.1-.7 2.1-.7z'),
+  buzz: line('M8 3.5h8v17H8zM4.5 8v8M19.5 8v8M1.5 10v4M22.5 10v4'),
   controls: full('M7.5 6h9A5.5 5.5 0 0 1 22 11.6l.6 4a2.9 2.9 0 0 1-5.2 2.1L15.6 15H8.4l-1.8 2.7a2.9 2.9 0 0 1-5.2-2.1l.6-4A5.5 5.5 0 0 1 7.5 6zM7 8.4v1.4H5.6v1.8H7V13h1.8v-1.4h1.4V9.8H8.8V8.4zM15 8.6a1.2 1.2 0 1 0 .01 0zM17.5 10.8a1.2 1.2 0 1 0 .01 0z').replace('<path', '<path fill-rule="evenodd"'),
   lang: line('M12 3a9 9 0 1 0 .01 0zM3.5 9.5h17M3.5 14.5h17M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18'),
   account: full('M12 3a4.6 4.6 0 1 0 .01 0zM3 21c0-5 4-7.6 9-7.6s9 2.6 9 7.6z'),
@@ -66,6 +68,7 @@ export function showSettings(parent, { profile, portraits, sfx, onSyncAudio, onT
     ['music', L('MÜZİK', 'MUSIC'), onOff(!sfx.musicOff), sfx.musicOff],
     ['quality', L('GÖRÜNTÜ', 'GRAPHICS'), QUALITY[qualityMode()][0]],
     ['fx', L('EFEKTLER', 'EFFECTS'), calm.matches ? L('SAKİN', 'CALM') : onOff(true), calm.matches],
+    ...(buzz.can ? [['buzz', L('TİTREŞİM', 'VIBRATION'), onOff(buzz.on), !buzz.on]] : []),
     ['controls', L('KONTROL', 'CONTROLS'), CONTROL[controls][0]],
     ['lang', L('DİL', 'LANGUAGE'), LANGS[LANG]],
     ['account', L('HESABIM', 'MY ACCOUNT'), esc(profile.name)],
@@ -157,6 +160,7 @@ export function showSettings(parent, { profile, portraits, sfx, onSyncAudio, onT
     music: () => { sfx.toggleMusic(); onSyncAudio?.(); },
     quality: () => { onQuality?.(QUALITY_MODES[(QUALITY_MODES.indexOf(qualityMode()) + 1) % QUALITY_MODES.length]); say(QUALITY[qualityMode()].join(': ')); },
     fx: () => { setCalm(!calm.matches); say(L('Patlamalar, ışıklar, sallanma', 'Bursts, lights, shaking')); },
+    buzz: () => { buzz.toggle(); say(L('Topa vurunca telefon titrer', 'The phone ticks when you hit the ball')); },
     controls: () => { nextControls(); say(CONTROL[controls].join(': ')); },
     install: async () => say(await install.ask()),
   };

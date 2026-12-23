@@ -6,6 +6,7 @@ import { setRim } from './look.js';
 import { createGlow } from './glow.js';
 import { createQuality, PHONE } from './quality.js';
 import { createStill } from './still.js';
+import { createChores } from './chores.js';
 import { sharp } from './sharpTest.js';
 
 // Hidden things (props of the other arenas, unused effects) need no positions: three.js would
@@ -50,12 +51,15 @@ export function createView(container) {
   const glow = createGlow(renderer, scene, camera);
   const still = createStill(renderer, scene, camera);
   scene.userData.stale = still.stale; // scenery calls this when it changes
+  const chores = createChores(renderer);
+  scene.userData.later = chores.add; // ... and this for a picture it needs soon
   renderer.domElement.addEventListener('webglcontextrestored', () => { surround(); still.stale(); }); // a phone drops pictures of an app left in the back
   let live = false;
   const size = { w: 1, h: 1 }; // of the screen; asking the page for it every frame makes it lay everything out
   const lookY = (cam.viewTop + cam.viewBottom) / 2;
   const base = new THREE.Vector3();
   let shake = 0;
+  const push = { x: 1, y: 0, t: 0 }; // the way the camera was knocked, and how long ago
   let zoom = 0;
   let glowPower = 1;
   const focus = { x: 0, y: 0, hold: 0, k: 0 };
@@ -100,10 +104,11 @@ export function createView(container) {
   let lastId = 0;
 
   const tmp = new THREE.Vector3();
-  const perf = createQuality(renderer, (level) => {
+  const perf = createQuality(renderer, (level, ratio) => {
     sun.castShadow = level < 2;
     const dpr = window.devicePixelRatio;
     renderer.setPixelRatio([Math.min(dpr, 2), Math.min(dpr, PHONE ? 1.5 : 2), Math.min(dpr, sharp?.ratio ?? (PHONE ? 1 : CONFIG.quality.midPixelRatio)), CONFIG.quality.lowPixelRatio][level]);
+    if (ratio && !sharp) renderer.setPixelRatio(Math.min(dpr, ratio));
     still.stale();
   });
   return {
@@ -162,7 +167,7 @@ export function createView(container) {
       wait();
       setTimeout(done, 2500); // never longer than this
     },
-    track(dt, menu) { if (!waiting) perf.track(dt, menu); },
+    track(dt, menu, rest) { if (!waiting) perf.track(dt, menu, rest); },
 
     // Sky, fog and lights for an arena from CONFIG.arenas.
     setArena(a) {
@@ -186,8 +191,13 @@ export function createView(container) {
     setLive(on) { live = on; },
     setQualityMode(mode) { perf.setMode(mode); },
 
-    // Kick the camera; fades out on its own.
-    shake(amount) { shake = Math.max(shake, amount); },
+    // Knock the camera (dx, dy: the way of the hit, else any): it swings back and forth and comes to rest.
+    shake(amount, dx = 0, dy = 0) {
+      if (amount < shake) return;
+      shake = amount;
+      const a = dx || dy ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
+      Object.assign(push, { x: Math.cos(a), y: Math.sin(a), t: 0 });
+    },
 
     // Subtle zoom-in punch on Perfect Smashes & Super activations.
     zoomPunch(amount = 1.2) { zoom = Math.max(zoom, amount); },
@@ -212,7 +222,7 @@ export function createView(container) {
       if (flat && !still.ready) {
         camera.position.copy(base);
         camera.lookAt(0, lookY, 0);
-        still.take(size.w, size.h, base.z, Math.min(window.devicePixelRatio, sharp?.ratio ?? (PHONE ? 1 : CONFIG.quality.midPixelRatio)));
+        still.take(size.w, size.h, base.z, Math.min(window.devicePixelRatio, sharp?.ratio ?? (PHONE ? Math.max(1, renderer.getPixelRatio()) : CONFIG.quality.midPixelRatio)));
       }
       focus.hold -= dt;
       focus.k += ((focus.hold > 0 ? 1 : 0) - focus.k) * Math.min(1, (focus.hold > 0 ? 13 : 5) * dt);
@@ -220,9 +230,13 @@ export function createView(container) {
       const fy = ((focus.y - lookY) * CONFIG.fx.focusPull - 0.5) * focus.k; // a bit down: feet stay on screen
       shake *= Math.exp(-CONFIG.fx.shakeDecay * dt);
       zoom *= Math.exp(-9 * dt);
+      push.t += dt;
+      const swing = shake * Math.cos(push.t * 42);
+      const sway = shake * 0.35 * Math.sin(push.t * 57);
+      const [sx, sy] = [push.x * swing - push.y * sway, push.y * swing + push.x * sway];
       camera.position.set(
-        base.x + fx + (Math.random() - 0.5) * shake,
-        base.y + fy + (Math.random() - 0.5) * shake,
+        base.x + fx + sx,
+        base.y + fy + sy,
         base.z - zoom - CONFIG.fx.focusZoom * focus.k,
       );
       camera.lookAt(fx, lookY + fy, 0);
@@ -232,10 +246,10 @@ export function createView(container) {
         const k = Math.min(1, glide * dt);
         pose = {};
         for (const i in to) pose[i] = from[i] + (to[i] - from[i]) * k;
-        const jit = () => (Math.random() - 0.5) * shake;
-        camera.position.set(pose.px + jit(), pose.py + jit(), pose.pz);
+        camera.position.set(pose.px + sx, pose.py + sy, pose.pz);
         camera.lookAt(pose.x, pose.y, 0);
       }
+      chores.run(waiting ? 6 : 0);
       if (waiting) return;
       if (cold) { // draw every effect once, on a single pixel: otherwise the first smash or super waits for it
         cold = false;

@@ -2,6 +2,7 @@ import { CONFIG } from '../config/config.js';
 import { TYPES, GOOD_COLOR, BAD_COLOR, NEUTRAL_COLOR } from '../entities/powerups.js';
 import { track } from './progress.js';
 import { calm } from './calm.js';
+import { buzz } from './buzz.js';
 import { L, blobName, powerupLabel } from './i18n.js';
 
 const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
@@ -15,6 +16,7 @@ export function playerEvents(g) {
       g.views[i].onEvent(e);
       g.online?.tell('e', i, e);
       g.sound(e);
+      if (i === g.me && g.mode !== 'demo') buzz.play(e);
       if (e === 'jump') g.fx.dust(p.x, 0.6);
       if (e === 'airJump') { g.fx.ring(p.x, p.y + 0.2); g.fx.dust(p.x, 0.5); }
       if (e === 'land') g.fx.dust(p.x, 1);
@@ -28,15 +30,11 @@ export function playerEvents(g) {
         }
         g.fx.dust(p.x, 0.9);
         if (e !== 'clutch') g.fx.ring(g.ball.x, g.ball.y);
-        if (e === 'clutch') {
-          g.slowMo = 0.22;
-          g.view.zoomPunch?.(1.45);
-          g.fx.contact(g.ball, e, calm.matches);
-          const at = g.view.toScreen(p.x, p.y + p.height + 0.9);
-          g.hud.toast(L('🔥 EFSANE KURTARIŞ!', '🔥 CLUTCH SAVE!'), '#ffd54f', at.x, at.y);
-          if (i > 0) g.botEmote?.(i, '🔥');
-        }
+        if (e === 'clutch') clutch(g, p, i);
       }
+      // Online: the hit was shown at once, now the host says it was a special one.
+      if (e === 'perfected') { g.sound('perfect'); g.fx.contact(g.ball, 'perfect', calm.matches); perfect(g, i); }
+      if (e === 'clutched') { g.sound('clutch'); clutch(g, p, i); }
       if (e === 'smash' || e === 'perfect') {
         if (i === 0) {
           track(g, 'smashes');
@@ -48,26 +46,37 @@ export function playerEvents(g) {
         }
         const perf = e === 'perfect';
         g.fx.contact(g.ball, e, calm.matches);
-        g.view.shake(CONFIG.fx.smashShake * (perf ? 1.55 : 1));
-        if (perf) {
-          // The big moment: time slows down and the camera moves in on the hit.
-          const human = i === (g.me ?? 0) || g.mode === '2p';
-          const big = human && g.slowCd <= 0 && g.mode !== 'demo';
-          g.slowMo = Math.max(g.slowMo, big ? CONFIG.fx.perfectSlow : 0.14);
-          if (big) {
-            g.slowCd = CONFIG.fx.perfectSlowCd;
-            g.view.focus(g.ball.x, g.ball.y, CONFIG.fx.perfectSlow * 0.8);
-            g.hud.focus(CONFIG.fx.perfectSlow);
-          } else g.view.zoomPunch?.(1.35);
-          const at = g.view.toScreen(g.ball.x, g.ball.y + 0.8);
-          g.hud.toast(L('⚡ KUSURSUZ!', '⚡ PERFECT!'), '#ffd54f', at.x, at.y);
-          if (i > 0 && Math.random() < 0.45) g.botEmote?.(i, '😎');
-        }
+        g.view.shake(CONFIG.fx.smashShake * (perf ? 1.55 : 1), g.ball.vx, g.ball.vy);
+        if (perf) perfect(g, i);
         g.freeze = CONFIG.smash.hitStop * (perf ? 1.45 : 1);
       }
     }
     p.events.length = 0;
   });
+}
+
+// The big moment: time slows down and the camera moves in on the hit.
+function perfect(g, i) {
+  const human = i === (g.me ?? 0) || g.mode === '2p';
+  const big = human && g.slowCd <= 0 && g.mode !== 'demo';
+  g.slowMo = Math.max(g.slowMo, big ? CONFIG.fx.perfectSlow : 0.14);
+  if (big) {
+    g.slowCd = CONFIG.fx.perfectSlowCd;
+    g.view.focus(g.ball.x, g.ball.y, CONFIG.fx.perfectSlow * 0.8);
+    g.hud.focus(CONFIG.fx.perfectSlow);
+  } else g.view.zoomPunch?.(1.35);
+  const at = g.view.toScreen(g.ball.x, g.ball.y + 0.8);
+  g.hud.toast(L('⚡ KUSURSUZ!', '⚡ PERFECT!'), '#ffd54f', at.x, at.y);
+  if (i > 0 && Math.random() < 0.45) g.botEmote?.(i, '😎');
+}
+
+function clutch(g, p, i) {
+  g.slowMo = 0.22;
+  g.view.zoomPunch?.(1.45);
+  g.fx.contact(g.ball, 'clutch', calm.matches);
+  const at = g.view.toScreen(p.x, p.y + p.height + 0.9);
+  g.hud.toast(L('🔥 EFSANE KURTARIŞ!', '🔥 CLUTCH SAVE!'), '#ffd54f', at.x, at.y);
+  if (i > 0) g.botEmote?.(i, '🔥');
 }
 
 // Volleyball moves beyond the smash: a label, sparks and a counter for quests / medals.
@@ -88,7 +97,7 @@ function specialMove(g, p, i, e) {
   if (e !== 'block' && e !== 'lob') g.fx.ring(b.x, b.y);
   if (e === 'block') {
     g.fx.contact(b, e, calm.matches);
-    g.view.shake(CONFIG.fx.smashShake * 1.3);
+    g.view.shake(CONFIG.fx.smashShake * 1.3, b.vx, b.vy);
     g.freeze = CONFIG.smash.hitStop * 1.3;
     if (i === 0 && g.matchStats) g.matchStats.blocks++;
   }

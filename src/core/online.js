@@ -25,7 +25,11 @@ const SEND = 1 / 40;
 const QUIET = 1250;      // allow one heartbeat before holding the rally
 const GONE = 12000;      // ... and after this the rival counts as gone
 const EMOTES = ['😎', '🔥', '😂', '👏'];
-const MOVE_EVENTS = new Set(['jump', 'airJump', 'land', 'dive']); // a player's own ones are shown at once
+const MOVE_EVENTS = new Set(['jump', 'airJump', 'land', 'dive', 'whiff', 'digWhiff']); // a player's own ones are shown at once
+// Touching the ball: also shown at once, the host's word follows. [shown as, the extra when the host says so]
+const HITS = { smash: ['smash'], perfect: ['smash', 'perfected'], dig: ['dig'], clutch: ['dig', 'clutched'], tip: ['tip'], set: ['set'], block: ['block'], bonk: ['bonk'] };
+const MAX_LAG = 0.14; // seconds a state is carried forward at most
+const HIT_SAME = 700; // ms in which the host's word belongs to the hit already shown
 const HELD = ['left', 'right', 'jump', 'jumpHold', 'actionHold'];
 const TAPS = ['jumpTap', 'dig', 'super', 'action'];
 
@@ -171,6 +175,11 @@ export class OnlineMatch {
     link.on.data = (m) => this.receive(m);
     link.on.closed = () => this.rivalLeft();
     this.still = true;
+    this.guess = null;                 // guest: own hit the host has not confirmed yet { until }
+    this.hold = this.ballHold = 0;     // guest: hit stop, and how far the ball is ahead of the host's one
+    this.sticky = 0;                   // guest: the ball sticks to the hit this long
+    this.off = new Map();              // guest: what is still between a thing here and at the host
+    this.flow = 1;                     // guest: speed of time at the host (slow motion)
     this.watch = setInterval(() => this.check(), 1000);
     this.bye = () => {
       if (!link.dead) link.send({ t: 'bye' });
@@ -246,7 +255,10 @@ export class OnlineMatch {
       else if (g.match.state === 'over') this.note(L('Rakibin arkadaşın olmak istiyor!', 'Your rival wants to be friends!'));
     } else if (m.t === 'go' && !this.host) this.begin();
     // A state may carry things that happened: keep them even if a newer state overtakes it.
-    if (m.t === 's' && Array.isArray(m.q)) (this.todo ??= []).push(...m.q);
+    if (m.t === 's' && Array.isArray(m.q)) {
+      (this.todo ??= []).push(...m.q);
+      if (m.q.filter(Array.isArray).some(([kind, a, c]) => (kind === 'e' && a === this.me && this.shown && HITS[c]?.[0] === this.shown.as) || kind === 'p' || kind === 'v')) this.guess = null;
+    }
   }
 
   emote(e) { this.link.send({ t: 'e', e }); }
@@ -289,7 +301,10 @@ export class OnlineMatch {
 
   begin() {
     this.wantAgain = this.theyWant = false;
-    this.state = null;
+    this.state = this.guess = null;
+    this.shown = null;
+    this.hold = this.ballHold = 0;
+    this.off.clear();
     this.still = true; // until the host says the ball is in play
     this.todo = [];
     this.log = [];
@@ -354,7 +369,9 @@ export class OnlineMatch {
       p: g.players.map((p) => [...[p.x, p.y, p.vx, p.vy, p.power].map(r2), p.onGround ? 1 : 0, fx(p)]),
       m: [m.scores[0], m.scores[1], m.state, r2(m.timeLeft), m.overtime ? 1 : 0, m.winner, m.lastBall ? 1 : 0],
       r: g.rally,
-      z: g.freeze > 0 || g.countdown > 0 || this.waiting ? 1 : 0,
+      n: Math.round(performance.now()),
+      k: g.slowMo > 0 ? r2(g.timeScale) : 1,
+      z: g.countdown > 0 || this.waiting ? 1 : g.freeze > 0 ? 2 : 0, // 1 = nothing moves, 2 = hit stop
       q: this.log,
     });
     this.log = [];
@@ -368,18 +385,16 @@ export class OnlineMatch {
     const them = g.players[1 - this.me];
     const input = g.input.get(0, true);
     this.sendInput(input, dt);
+    g.slowCd -= dt;
+    const real = dt;
 
     const s = this.state;
     this.state = null;
     if (s) this.apply(s);
-    if (!this.still) {
-      // Own hero: moves right away. Digs and smashes are decided by the host.
-      if (input.action) p.pressSmart(input, g.ball);
-      if (input.smartDig) {
-        p.queueSmartDig(g.ball, (input.right ? 1 : 0) - (input.left ? 1 : 0));
-        p.digCooldown = Math.max(p.digCooldown, 0.4);
-      }
-      p.step(dt, input, { gravMul: g.arenaGravMul });
+    if (this.guess && performance.now() > this.guess.until) this.guess = null; // the host saw it differently
+    if (!this.still && this.hold <= 0) {
+      dt *= this.flow;
+      this.play(p, them, input, dt);
       them.events.length = 0;
       them.prevX = them.x;
       them.prevY = them.y;
@@ -388,18 +403,58 @@ export class OnlineMatch {
         them.vy += CONFIG.physics.gravity * dt;
         them.y = Math.max(0, them.y + them.vy * dt);
       }
-      g.ball.step(dt, g.net, [], { gravMul: g.arenaGravMul });
+      // After an own hit the ball is ahead of the host's: it waits a blink and flies a little slower until that is even.
+      const wait = Math.min(this.ballHold, this.sticky > 0 ? dt : dt * 0.4);
+      this.ballHold -= wait;
+      this.sticky -= dt;
+      if (wait === dt) {
+        g.ball.prevX = g.ball.x;
+        g.ball.prevY = g.ball.y;
+      } else g.ball.step(dt - wait, g.net, this.guess ? [] : [p], { gravMul: g.arenaGravMul });
+      this.ownHit(p);
       updateSupers(g, dt);
       if (g.match.state === 'play' && !g.match.overtime) g.match.timeLeft = Math.max(0, g.match.timeLeft - dt);
     } else {
+      this.hold -= dt;
       for (const o of [...g.players, g.ball]) { o.prevX = o.x; o.prevY = o.y; }
     }
+    this.settle(real);
     let todo = this.todo ?? [];
     if (todo.length > 40) todo = todo.filter(([kind]) => kind === 'o' || kind === 't'); // back from another tab
     this.todo = [];
     todo.forEach((q) => this.happen(q));
     feedback.playerEvents(g);
-    g.freeze = g.slowMo = 0; // the host already slowed down for both
+    if (g.freeze > 0) this.hold = g.freeze;
+    g.freeze = g.slowMo = 0; // slow motion comes with the host's states
+  }
+
+  // Own hero: moves and hits right away, by the same rules as at the host.
+  play(p, them, input, dt) {
+    const { ball } = this.g;
+    const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    if (input.action) p.pressSmart(input, ball);
+    p.holdSmart(input, ball, dir * -p.side);
+    p.step(dt, input, { gravMul: this.g.arenaGravMul });
+    if (this.guess || this.g.match.state !== 'play') return;
+    if (input.dig) p.queueDig(dir);
+    if (input.smartDig) p.queueSmartDig(ball, dir);
+    p.updateDig(dt, ball);
+    if (input.smash) p.queueSmash(dir * -p.side);
+    p.updateSmash(dt, ball, [them]);
+  }
+
+  // Our hero just touched the ball here: the ball follows this until the host's word arrives.
+  // The host gets to it half a round trip later, so the ball waits that long at the contact.
+  ownHit(p) {
+    const hit = p.events.find((e) => HITS[e]);
+    if (!hit) { p.events = p.events.filter((e) => MOVE_EVENTS.has(e)); return; }
+    const now = performance.now();
+    this.guess = { until: now + this.rtt * 1000 + 150 };
+    this.shown = { as: HITS[hit][0], at: now };
+    this.off.delete(this.g.ball);
+    this.ballHold = Math.min(MAX_LAG, this.rtt / 2);
+    this.sticky = 0.04;
+    p.events = [...p.events.filter((e) => MOVE_EVENTS.has(e)), this.shown.as];
   }
 
   sendInput(input, dt) {
@@ -417,15 +472,30 @@ export class OnlineMatch {
     if (!Array.isArray(s.b) || !Array.isArray(s.p) || !Array.isArray(s.m)) return;
     if (s.e && s.e !== this.echoed) this.rtt += (Math.min(0.4, Math.max(0, (performance.now() - s.e) / 1000)) - this.rtt) * 0.1;
     this.echoed = s.e;
-    const lag = Math.min(0.08, this.rtt / 2); // how old this state is
-    this.still = !!s.z;
+    // How old this state is: half a round trip, more or less when this one was slower or quicker than most.
+    let late = 0;
+    if (s.n) {
+      const took = (performance.now() - s.n) / 1000; // the two clocks differ, but always by the same
+      this.usual ??= took;
+      if (Math.abs(took - this.usual) > 1) this.usual = took;
+      this.usual += (took - this.usual) * 0.06;
+      late = took - this.usual;
+    }
+    this.flow = Math.min(1, Math.max(0.05, num(s.k, 1)));
+    const lag = Math.min(MAX_LAG + 0.04, Math.max(0, Math.min(MAX_LAG, this.rtt / 2) + late)) * this.flow;
+    this.still = s.z === 1;
 
     const b = g.ball;
-    const v = s.b.map((x) => num(x));
-    [b.vx, b.vy, b.spin, b.curve, b.hot, b.hold, b.ghostTime, b.ghostSide] = v.slice(2);
-    const moving = !this.still && b.hold <= 0;
-    this.pull(b, v[0] + (moving ? v[2] * lag : 0), v[1] + (moving ? v[3] * lag : 0), 0.4, 1.6);
-    b.effects = effects(s.f);
+    if (!this.guess) {
+      this.ballHold = 0;
+      const v = s.b.map((x) => num(x));
+      const spin = b.spin;
+      [b.vx, b.vy, b.spin, b.curve, b.hot, b.hold, b.ghostTime, b.ghostSide] = v.slice(2);
+      if (Math.abs(b.spin - spin) < 1) b.spin = spin + (b.spin - spin) * 0.2; // the picture on it turns without jerks
+      const age = !s.z && b.hold <= 0 ? lag : 0;
+      this.pull(b, v[0] + v[2] * age, v[1] + (v[3] + CONFIG.physics.gravity * age / 2) * age, 13, 3.2);
+      b.effects = effects(s.f);
+    }
 
     s.p.slice(0, 2).forEach((d, i) => {
       const p = g.players[i];
@@ -437,13 +507,13 @@ export class OnlineMatch {
         // Pulled softly: the host sees our moves a moment later than we do.
         const far = Math.abs(x - p.x) > 2.2 || Math.abs(y - p.y) > 2.6;
         const air = !d[5] && !p.onGround;
-        this.pull(p, x, far || air ? y : p.y, far ? 1 : 0.07, 9);
+        this.pull(p, x, far || air ? y : p.y, far ? Infinity : 3, 9);
         if (far) { p.vx = vx; p.vy = vy; p.onGround = !!d[5]; }
       } else {
         p.vx = vx;
         p.vy = vy;
         p.onGround = !!d[5];
-        this.pull(p, x + vx * lag, Math.max(0, y), 0.45, 1.8);
+        this.pull(p, x + vx * lag, Math.max(0, y), 22, 1.8);
       }
     });
 
@@ -462,19 +532,42 @@ export class OnlineMatch {
     g.rally = num(s.r);
   }
 
-  // Move o toward (x, y): a bit at a time, or at once when it is too far off.
-  pull(o, x, y, share, snap) {
-    const k = Math.hypot(x - o.x, y - o.y) > snap ? 1 : share;
-    o.x += (x - o.x) * k;
-    o.y += (y - o.y) * k;
-    if (k === 1) { o.prevX = o.x; o.prevY = o.y; }
+  // Move o toward (x, y): glides there in the coming steps (pace: how quickly), or at once when it is too far off.
+  pull(o, x, y, pace, snap) {
+    const off = this.off.get(o) ?? {};
+    Object.assign(off, { x: x - o.x, y: y - o.y, pace });
+    this.off.set(o, off);
+    if (pace < Infinity && Math.hypot(off.x, off.y) <= snap) return;
+    o.x = o.prevX = x;
+    o.y = o.prevY = y;
+    off.x = off.y = 0;
+  }
+
+  settle(dt) {
+    this.off.forEach((off, o) => {
+      const k = 1 - Math.exp(-off.pace * dt);
+      o.x += off.x * k;
+      o.y += off.y * k;
+      off.x *= 1 - k;
+      off.y *= 1 - k;
+    });
   }
 
   // Something the host told us about.
   happen([kind, a, c]) {
     const { g } = this;
     if (kind === 'e') {
-      if (g.players[a] && !(a === this.me && MOVE_EVENTS.has(c))) g.players[a].events.push(String(c));
+      if (!g.players[a]) return;
+      if (a === this.me) {
+        if (MOVE_EVENTS.has(c)) return;
+        const hit = Object.hasOwn(HITS, c) && HITS[c];
+        if (hit && this.shown?.as === hit[0] && performance.now() - this.shown.at < HIT_SAME) { // seen already, but for the extra
+          this.shown = null;
+          if (hit[1]) g.players[a].events.push(hit[1]);
+          return;
+        }
+      }
+      g.players[a].events.push(String(c));
     } else if (kind === 's' && g.players[a]) {
       g.players[a].power = c === 'super' ? 1 : 0.6; // show the same super here
       trySuper(g, a);

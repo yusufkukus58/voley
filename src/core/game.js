@@ -237,7 +237,7 @@ export class Game {
       // Fully covered by the menu's picture: the phone need not lay the court under it every time.
       const covered = menu && this.menu.backdrop.ready;
       if (covered !== this.covered) { this.covered = covered; this.view.renderer.domElement.style.visibility = covered ? 'hidden' : ''; }
-      this.view.track(elapsed, menu);
+      this.view.track(elapsed, menu, this.intro || this.countdown > 0);
       if (menu) { this.drawBackdrop(); return; }
       this.render(a, dt);
     }, fixedDt, maxFrameDt);
@@ -999,7 +999,7 @@ export class Game {
     });
     const ring = this.mode === 'tutorial' || (controls !== 'manual' &&
       (this.touch || controls === 'assist' ? CONFIG.ball.ringModesTouch : CONFIG.ball.ringModes).includes(this.mode));
-    b.render(alpha, ring && this.match.state === 'play' ? this.net : null, animDt);
+    b.render(alpha, ring && this.match.state === 'play' ? this.net : null, this.freeze > 0 || this.online?.hold > 0 ? 0 : animDt); // stays flat during a hit stop
     this.items.render();
     this.touch?.setMove(me.smartMove(b), !me.onGround);
     const barOpen = this.match.state === 'play' ? me.power : 0;

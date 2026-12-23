@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config/config.js';
-import { iconTexture } from './powerups.js';
+import { iconTexture, TYPES } from './powerups.js';
 
 const P = CONFIG.player;
 
@@ -10,8 +10,9 @@ const P = CONFIG.player;
 export class StatusView {
   constructor(root, player) {
     this.p = player;
+    const any = iconTexture(Object.keys(TYPES)[0]); // a picture from the start: getting its first one mid-match means building a shader
     this.icons = [0, 1, 2, 3].map(() => {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: any, transparent: true, depthTest: false }));
       s.scale.set(0.55, 0.55, 1);
       s.renderOrder = 3;
       s.visible = false;
@@ -39,7 +40,6 @@ export class StatusView {
       if (!e) return;
       if (s.material.map !== iconTexture(e.kind)) {
         s.material.map = iconTexture(e.kind);
-        s.material.needsUpdate = true;
       }
       s.position.set((i - (shown.length - 1) / 2) * 0.6, P.height + 0.45 + Math.sin(this.t * 4 + i) * 0.05, 0.5);
     });

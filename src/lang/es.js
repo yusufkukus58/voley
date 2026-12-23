@@ -1124,4 +1124,6 @@ export default {
   "Deleting": "Borrar",
   "DELETE ACCOUNT on the My Account page deletes your progress and your data on the server at once.": "BORRAR CUENTA en la página Mi cuenta borra enseguida tu progreso y tus datos del servidor.",
   "Saved!": "¡Guardado!",
+  "VIBRATION": "VIBRACIÓN",
+  "The phone ticks when you hit the ball": "El móvil vibra al golpear la pelota",
 };

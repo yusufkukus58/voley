@@ -70,9 +70,10 @@ export function createStadium(scene) {
   const bulbs = createBulbs(root);
   const banners = createBanners(root);
   const roofFlags = createRoofFlags(root);
-  const ads = createAds(root, adGeometry);
+  const later = (...job) => scene.userData.later(...job);
+  const ads = createAds(root, adGeometry, later);
   const towers = createTowers(root);
-  const screen = createScreen(root);
+  const screen = createScreen(root, later);
   let colors = null;
   let names = ['', ''];
   const dress = () => {
@@ -102,6 +103,7 @@ export function createStadium(scene) {
       screen.setScore(scores, cols);
       if (colors && cols[0] === colors[0] && cols[1] === colors[1]) return;
       colors = [...cols];
+      ads.setColors(colors);
       dress();
     },
     setTeams(teams) {
@@ -111,7 +113,7 @@ export function createStadium(scene) {
     },
     // A point for team 0 (left) or 1 (right): boards and screen shout it.
     celebrate(team) {
-      ads.celebrate(screen.color(team));
+      ads.celebrate(team);
       screen.celebrate(team);
     },
     champion(team) { screen.champion(team); },
